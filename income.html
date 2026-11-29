@@ -27,13 +27,13 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .mn i{font-style:normal;color:var(--mut);font-size:13px;margin-left:6px}
 .am{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .am b{font-size:16px;font-weight:600}
-.am small{color:var(--mut);font-size:12.5px;margin-left:5px}
+.am small{color:#6fb3e6;font-size:12.5px;margin-left:5px}
 .m.empty .mn,.m.empty .am b{color:#5d6788}
 .m.empty{cursor:default}
-.m.one{border-left:3px solid var(--green);padding-left:9px;margin-left:-4px;background:rgba(63,191,138,.07);border-radius:0 8px 8px 0}
-.m.one.tax .mn{color:var(--green)}
-.m.one.oth{border-left-color:#8b9cff;background:rgba(139,156,255,.08)}
-.m.one.oth .mn{color:#a9b6ff}
+.m.one{background:rgba(245,165,36,.08);border-radius:9px;margin:2px -6px;padding:6px 10px;border-top:0}
+.m.one + .m{border-top:0}
+.m.one .mn{color:var(--acc);font-size:14.5px}
+.m.one .mn i{color:#c99a4a}
 .sub{margin:8px 0 2px;background:#1c2030;border-radius:12px;padding:2px 12px}
 .sr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .sr:first-child{border-top:0}
@@ -52,17 +52,18 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .dlg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:440px;max-height:94vh;overflow-y:auto}
 .dlg h3{margin:0 0 6px;font-size:17px;font-weight:600;text-align:center}
 .btns{display:flex;gap:8px;margin-top:12px}
-.big{text-align:center;font-size:52px;font-weight:700;line-height:1.15;padding:6px 0 2px;font-variant-numeric:tabular-nums}
+.big{text-align:center;font-size:48px;font-weight:700;line-height:1.15;padding:10px 14px;margin:4px 0 6px;background:#1c2030;border:1.5px solid var(--bline);border-radius:18px;font-variant-numeric:tabular-nums}
 .big small{font-size:26px;color:var(--mut);font-weight:500;margin-left:8px}
 .big .ph{color:#4a5272}
-.flds{display:flex;gap:8px;margin:8px 0 4px}
-.fld{flex:1;min-width:0;position:relative;background:#1c2030;border:1px solid var(--bline);border-radius:13px;padding:8px 12px;height:62px}
-.fld.hl{border-color:var(--acc)}
-.fld small{display:block;color:var(--mut);font-size:12px}
-.fld b{display:block;font-size:19px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flds{display:block;margin:2px 0 8px;border-top:1px solid var(--line)}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 2px;height:auto}
+.fld.hl{}
+.fld small{display:inline;color:var(--mut);font-size:14px}
+.fld b{display:inline;font-size:15.5px;font-weight:600;color:var(--txt);white-space:nowrap}
+.fld b::after{content:'▾';color:var(--acc);margin-left:8px;font-size:13px}
 .fld input,.fld select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:16px;color:var(--txt);font-size:30px;font-weight:500;height:64px;padding:0;font-family:inherit;cursor:pointer}
+.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:16px;color:var(--txt);font-size:30px;font-weight:500;height:56px;padding:0;font-family:inherit;cursor:pointer}
 .pad button:active{background:#3a4262}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .it{display:flex;align-items:center;gap:8px;background:#1c2030;border:1px solid var(--line);border-radius:12px;padding:0 10px;height:46px;font-size:16px;min-width:0;white-space:nowrap;cursor:pointer;color:var(--txt)}
@@ -71,8 +72,10 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .it.on .bx{background:var(--acc);border-color:var(--acc);color:#2a1c00}
 .cap{color:var(--mut);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:12px 0 0}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:92%;background:var(--btn);color:var(--txt);border:1px solid var(--bline);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.4;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60}
-#gType .it{font-size:13.5px;gap:5px;padding:0 6px}
-#gType .bx{width:15px;height:15px}
+#gType{display:flex !important;justify-content:center;gap:16px;margin:2px 0 6px !important}
+#gType .it{background:none;border:0;height:auto;padding:5px 0;font-size:14px;gap:6px;color:var(--mut);overflow:visible}
+#gType .it.on{background:none;color:var(--txt)}
+#gType .bx{width:16px;height:16px;border-radius:4px;border-color:#59638a}
 .hidden{display:none}
 </style>
 </head>
@@ -281,9 +284,9 @@ function openGear(){
 function openAdd(){
   var o = opts(), amt = '', date = todayIso(), manual = false, type = 'sal';
   var month = mKeyOf(date, o.rule === 'prev' ? 1 : 0);
-  var html = '<div class="g3" id="gType" style="margin:2px 0 4px;grid-template-columns:1.1fr 1.6fr 1fr"></div><div class="big" id="big"></div>'
-    + '<div class="flds"><div class="fld"><small>Получено</small><b id="dTxt"></b><input type="date" id="fd"></div>'
-    + '<div class="fld hl" id="fmBox"><small>За месяц</small><b id="mTxt"></b><select id="fm"></select></div></div>'
+  var html = '<div class="big" id="big"></div><div class="g3" id="gType"></div>'
+    + '<div class="flds"><div class="fld"><small>Когда получено</small><b id="dTxt"></b><input type="date" id="fd"></div>'
+    + '<div class="fld hl" id="fmBox"><small>За какой месяц</small><b id="mTxt"></b><select id="fm"></select></div></div>'
     + '<div class="pad" id="pad"></div>';
   openDlg('Новая выплата', html, [{text:'Сохранить', cls:'main', fn:function(){
     var cents = Math.round(parseFloat(amt || '0') * 100);
@@ -311,8 +314,9 @@ function openAdd(){
   }
   function upd(){
     $('big').innerHTML = (amt ? esc(fmtAmt(amt)) : '<span class="ph">0</span>') + '<small>' + esc(sym(o.cur)) + '</small>';
-    $('dTxt').textContent = fmtDate(date);
-    $('mTxt').textContent = MONTHS[+month.slice(5) - 1] + ' ' + month.slice(0,4);
+    var G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    $('dTxt').textContent = (date === todayIso() ? 'сегодня, ' : '') + (+date.slice(8)) + ' ' + G[+date.slice(5,7) - 1] + (date === todayIso() ? '' : ' ' + date.slice(0,4));
+    $('mTxt').textContent = MONTHS[+month.slice(5) - 1].toLowerCase() + ' ' + month.slice(0,4);
     fillMonths();
     $('fmBox').style.display = type !== 'sal' ? 'none' : '';
   }
@@ -382,7 +386,8 @@ function render(){
   var html = '', n = 0, tp = 0, tc = 0;
   for (var m = 1; m <= upto; m++){
     var b = byM[m], key = yr + '-' + pad2(m);
-    if (!b){ html += '<div class="m empty"><div class="mh"><span class="mn">' + MONTHS[m-1] + '</span><span class="am"><b>—</b></span></div></div>'; }
+    var lastSal = 0; for (var q in byM) lastSal = Math.max(lastSal, +q);
+    if (!b){ if (m < lastSal) html += '<div class="m empty"><div class="mh"><span class="mn">' + MONTHS[m-1] + '</span><span class="am"><b>—</b></span></div></div>'; }
     else {
       n++; tp += b.p; tc += b.c; if (b.cu || b.pu) unk = true;
       var isOpen = openM === key;
