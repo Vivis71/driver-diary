@@ -55,11 +55,11 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .btns{display:flex;gap:8px;margin-top:12px}
 .dlg.compact{padding:10px}
 .dlg.compact .btns{gap:6px;margin-top:8px}
-.dlg.compact .btn{padding:7px 4px;font-size:13px;border-radius:10px}
+.dlg.compact .btn{padding:11px 4px;font-size:15px;border-radius:11px}
 .top{display:flex;gap:6px}
-.dd{flex:1;min-width:0;background:#1c2030;border:1px solid var(--bline);border-radius:9px;padding:0 10px;display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:500;height:36px;font-variant-numeric:tabular-nums}
+.dd{flex:1;min-width:0;width:100%;background:#1c2030;border:1px solid var(--bline);border-radius:9px;padding:0 10px;display:flex;justify-content:space-between;align-items:center;font-size:24px;font-weight:500;height:48px;font-variant-numeric:tabular-nums}
 .dd .l{font-size:11px;color:var(--mut);font-weight:400}
-.dd small{font-size:13px;color:var(--mut);margin-left:6px;font-weight:400}
+.dd small{font-size:15px;color:var(--mut);margin-left:6px;font-weight:400}
 .dd .ph{color:#4a5272}
 .cols{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:end;height:112px}
 .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border-radius:8px;padding:2px 2px 0;cursor:pointer}
@@ -79,15 +79,15 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .mbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:#1c2030}
 .eur{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px 0}
 .eur b{font-size:18px;font-weight:600}
-.dt{position:relative;display:flex;align-items:center;gap:5px;background:#1c2030;border:1px solid var(--bline);border-radius:9px;padding:0 9px;height:36px;white-space:nowrap;cursor:pointer}
-.dt input{background:transparent;border:0;color:var(--txt);font-size:12px;font-family:inherit;color-scheme:dark;width:86px;padding:0}
+.dt{position:relative;display:flex;align-items:center;gap:8px;width:100%;background:#1c2030;border:1px solid var(--bline);border-radius:9px;padding:0 10px;height:48px;white-space:nowrap;cursor:pointer}
+.dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px;color-scheme:dark}
 .dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:10px;color:var(--txt);font-size:22px;font-weight:500;height:46px;padding:0;font-family:inherit;cursor:pointer}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:11px;color:var(--txt);font-size:26px;font-weight:500;height:56px;padding:0;font-family:inherit;cursor:pointer}
 .pad button:active{background:#3a4262}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:6px}
-.it{display:flex;align-items:center;gap:5px;background:#1c2030;border:1px solid var(--line);border-radius:7px;padding:0 6px;height:26px;font-size:12px;min-width:0;white-space:nowrap;cursor:pointer;color:var(--txt)}
-.bx{width:13px;height:13px;border-radius:4px;border:1.5px solid #6a7396;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.it{display:flex;align-items:center;gap:6px;background:#1c2030;border:1px solid var(--line);border-radius:9px;padding:0 7px;height:38px;font-size:13px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:var(--txt)}
+.bx{width:16px;height:16px;border-radius:4px;border:1.5px solid #6a7396;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .cur .it.on{border-color:var(--acc);background:rgba(245,165,36,.1)}
 .cur .it.on .bx{background:var(--acc);border-color:var(--acc);color:#2a1c00}
 .cat .it.on{border-color:var(--green);background:rgba(63,191,138,.1)}
@@ -106,7 +106,15 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 
   <div class="card row">
     <span style="display:flex;align-items:center;gap:12px"><a class="back" href="index.html" aria-label="Назад">←</a><span class="title">Кошелёк</span></span>
-    <button class="gear" id="gear" aria-label="Настройки по умолчанию" title="Валюта и категория по умолчанию"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <a class="gear" href="income.html" id="piggy" aria-label="Доходы" title="Доходы" style="margin-left:auto;margin-right:8px;color:#f5c26b;text-decoration:none"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="3.7" fill="#f5a524" stroke="#f5a524"/>
+<text x="12" y="6.3" text-anchor="middle" font-size="5" font-weight="800" font-family="system-ui,Arial,sans-serif" fill="#262b3d" stroke="none">€</text>
+<path d="M8.4 12h7.2"/>
+<ellipse cx="15" cy="19.2" rx="10.8" ry="7.2"/>
+<rect x="24.9" y="16.2" width="4.4" height="5" rx="1.8"/>
+<path d="M18.6 12.7l2-3.9 3 4.6"/>
+<path d="M8.2 25.4v3.8h3.3v-3M18.5 26v3.2h3.3v-4"/>
+<path d="M4.4 16.6c-1.9-.5-3 .5-2.4 1.7.6 1.1 2 .2 1.4-.9"/>
+<circle cx="21.2" cy="16.9" r=".8" fill="currentColor" stroke="none"/></svg></a><button class="gear" id="gear" aria-label="Настройки по умолчанию" title="Валюта и категория по умолчанию"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
 
   <div id="noProfile" class="card empty hidden">
@@ -362,10 +370,11 @@ function initRates(){
 /* ---------- добавить чек: сумма и дата сверху, потом валюта и категория ---------- */
 function openAdd(){
   var df = defs(), amt = '', cur = df.cur, cat = df.cat;
-  var html = '<div class="top"><div class="dd" id="dd"></div>'
-    + '<label class="dt">' + CAL + '<input type="date" id="fd" value="' + todayIso() + '"></label></div>'
-    + '<div class="est" id="est"></div><div class="pad" id="pad"></div>'
-    + '<div class="g3 cur" id="curBox" style="margin-top:8px"></div><div class="g3 cat" id="catBox"></div>';
+  var html = '<label class="dt" style="margin-bottom:6px">' + CAL + '<span id="fdTxt" style="font-size:16px"></span><input type="date" id="fd" value="' + todayIso() + '"></label>'
+    + '<div class="dd" id="dd"></div>'
+    + '<div class="g3 cur" id="curBox" style="margin-top:6px"></div>'
+    + '<div class="est" id="est"></div><div class="pad" id="pad" style="margin-top:2px"></div>'
+    + '<div class="g3 cat" id="catBox" style="margin-top:10px"></div>';
   openDlg('', html, [{text:'Добавить', cls:'main', fn:function(){
     var cents = Math.round(parseFloat(amt || '0') * 100);
     if (!(cents > 0)){ toast('Введите сумму'); return false; }
@@ -395,7 +404,11 @@ function openAdd(){
   }
   function upd(){
     updEst();
-    $('dd').innerHTML = '<span class="l">Сумма</span><span>' + (amt ? esc(amt) : '<span class="ph">0</span>') + '<small>' + esc(curLab(cur)) + '</small></span>';
+    var fs = amt.length > 9 ? 22 : amt.length > 7 ? 26 : 32;
+    $('dd').style.fontSize = fs + 'px';
+    $('dd').style.justifyContent = 'flex-end';
+    $('dd').innerHTML = '<span style="white-space:nowrap">' + (amt ? esc(amt) : '<span class="ph">0</span>') + '<small>' + esc(curLab(cur)) + '</small></span>';
+    var v = $('fd').value || todayIso(); $('fdTxt').textContent = v.split('-').reverse().join('.');
   }
   ['1','2','3','⌫','4','5','6','.','7','8','9','0'].forEach(function(k){
     var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
@@ -414,7 +427,7 @@ function openAdd(){
   });
   mkChecks($('curBox'), CURS.map(function(x){ return {v:x.c, t:x.l}; }), cur, function(v){ cur = v; upd(); });
   mkChecks($('catBox'), CATS.map(function(k){ return {v:k, t:k, wide:k === 'Бытовая химия'}; }), cat, function(v){ cat = v; });
-  $('fd').addEventListener('change', updEst);
+  $('fd').addEventListener('change', function(){ updEst(); upd(); });
   upd();
 }
 

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Доходы</title>
+<style>
+:root{--bg:#161a28;--card:#262b3d;--line:#343a52;--txt:#e9ecf4;--mut:#a3acc2;--acc:#f5a524;--green:#3fbf8a;--red:#f0707a;--btn:#2f3550;--bline:#454d6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;padding:12px;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;padding-bottom:90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mut{color:var(--mut);font-size:13px}
+.title{font-size:19px;font-weight:600}
+.ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--bline);background:var(--btn);color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0}
+.ib.on{color:var(--acc);border-color:var(--acc)}
+.yr{display:flex;align-items:center;justify-content:center;gap:18px;font-size:18px;font-weight:600;padding:2px 0 6px}
+.yr button{background:transparent;border:0;color:var(--mut);font-size:26px;padding:2px 14px;cursor:pointer;font-family:inherit}
+.yr button:disabled{opacity:.25}
+.m{border-top:1px solid var(--line);padding:11px 4px;cursor:pointer}
+.m:first-child{border-top:0}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mn{font-size:17px}
+.mn i{font-style:normal;color:var(--mut);font-size:13px;margin-left:6px}
+.am{text-align:right;font-variant-numeric:tabular-nums}
+.am b{display:block;font-size:19px;font-weight:600}
+.am small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.m.empty .mn,.m.empty .am b{color:#5d6788}
+.m.empty{cursor:default}
+.sub{margin:8px 0 2px;background:#1c2030;border-radius:12px;padding:2px 12px}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.sr:first-child{border-top:0}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:15px;cursor:pointer;padding:0;flex-shrink:0}
+.tot{border-top:2px solid var(--txt);margin-top:8px;padding-top:8px}
+.tr{display:flex;justify-content:space-between;align-items:center;padding:6px 4px}
+.tr b{font-size:21px}.tr.sm b{font-size:18px}
+.tr .am small{font-weight:400}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;width:calc(100% - 24px);max-width:456px;background:var(--acc);color:#2a1c00;border:0;border-radius:16px;padding:17px;font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.btn{flex:1;border-radius:12px;padding:14px 4px;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#2a1c00}
+.btn.out{background:transparent;border-color:var(--acc);color:var(--acc)}
+.btn.plain{background:transparent;border-color:var(--bline);color:var(--txt)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
+.ov.show{display:flex}
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:440px;max-height:94vh;overflow-y:auto}
+.dlg h3{margin:0 0 6px;font-size:17px;font-weight:600;text-align:center}
+.btns{display:flex;gap:8px;margin-top:12px}
+.big{text-align:center;font-size:52px;font-weight:700;line-height:1.15;padding:6px 0 2px;font-variant-numeric:tabular-nums}
+.big small{font-size:26px;color:var(--mut);font-weight:500;margin-left:8px}
+.big .ph{color:#4a5272}
+.flds{display:flex;gap:8px;margin:8px 0 4px}
+.fld{flex:1;min-width:0;position:relative;background:#1c2030;border:1px solid var(--bline);border-radius:13px;padding:8px 12px;height:62px}
+.fld.hl{border-color:var(--acc)}
+.fld small{display:block;color:var(--mut);font-size:12px}
+.fld b{display:block;font-size:19px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld input,.fld select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:16px;color:var(--txt);font-size:30px;font-weight:500;height:64px;padding:0;font-family:inherit;cursor:pointer}
+.pad button:active{background:#3a4262}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.it{display:flex;align-items:center;gap:8px;background:#1c2030;border:1px solid var(--line);border-radius:12px;padding:0 10px;height:46px;font-size:16px;min-width:0;white-space:nowrap;cursor:pointer;color:var(--txt)}
+.bx{width:19px;height:19px;border-radius:5px;border:1.5px solid #6a7396;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.it.on{border-color:var(--acc);background:rgba(245,165,36,.1)}
+.it.on .bx{background:var(--acc);border-color:var(--acc);color:#2a1c00}
+.cap{color:var(--mut);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:12px 0 0}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:92%;background:var(--btn);color:var(--txt);border:1px solid var(--bline);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.4;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card row">
+    <span style="display:flex;align-items:center;gap:12px"><a class="ib" id="back" href="wallet.html" aria-label="Назад">←</a><span class="title">Доходы</span></span>
+    <span style="display:flex;gap:8px">
+      <button class="ib" id="eye" aria-label="Скрыть суммы"></button>
+      <button class="ib" id="gear" aria-label="Настройки"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </span>
+  </div>
+
+  <div id="noProfile" class="card hidden" style="text-align:center"><div class="title">Профиль не найден</div><div class="mut" style="margin-top:6px">Вернитесь на главную и выберите профиль</div></div>
+
+  <div id="main">
+    <div class="card">
+      <div class="yr"><button id="yPrev" aria-label="Предыдущий год">‹</button><span id="yTxt"></span><button id="yNext" aria-label="Следующий год">›</button></div>
+      <div id="list"></div>
+      <div class="tot" id="tot"></div>
+    </div>
+    <div class="mut hidden" id="note" style="padding:0 6px"></div>
+  </div>
+</div>
+<button class="fab" id="bAdd">＋ Добавить</button>
+
+<div class="ov" id="ov"><div class="dlg"><h3 id="dTitle"></h3><div id="dBody"></div><div class="btns" id="dBtns"></div></div></div>
+<div id="toast"></div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var CURS = [{c:'EUR', s:'€', l:'EUR'}, {c:'PLN', s:'zł', l:'zł'}, {c:'BYN', s:'Br', l:'BYN'}];
+var MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+var CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>';
+var EYE_ON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M22 12c-2.667 4.667-6 7-10 7s-7.333-2.333-10-7c2.667-4.667 6-7 10-7s7.333 2.333 10 7"/></svg>';
+var EYE_OFF = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1-4.681 1.327c-3.6 0-6.6-2-9-6c1.272-2.12 2.712-3.678 4.32-4.674m2.86-1.146a9.055 9.055 0 0 1 1.82-.18c3.6 0 6.6 2 9 6c-.666 1.11-1.379 2.067-2.138 2.87"/><path d="M3 3l18 18"/></svg>';
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+function todayIso(){ var t = new Date(); return t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate()); }
+function fmtDate(s){ var p = s.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+function sym(c){ for (var i = 0; i < CURS.length; i++) if (CURS[i].c === c) return CURS[i].s; return c; }
+function lab(c){ for (var i = 0; i < CURS.length; i++) if (CURS[i].c === c) return CURS[i].l; return c; }
+function whole(cents){ return Math.round(cents/100).toLocaleString('ru-RU'); }
+function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function toast(t, ms){ var e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(function(){ e.style.opacity = 0; }, ms || 2800); }
+function mKeyOf(date, back){ var y = +date.slice(0,4), m = +date.slice(5,7) - 1 - back; while (m < 0){ m += 12; y--; } return y + '-' + pad2(m + 1); }
+
+/* ---------- хранилище: профиль, как и в кошельке ---------- */
+var profiles = [], idx = 0, prof = null, W = null;
+function load(){
+  try { profiles = JSON.parse(localStorage.getItem('driver_profiles')) || []; } catch(e){ profiles = []; }
+  var i = parseInt(localStorage.getItem('active_profile_index'), 10);
+  idx = (i >= 0 && profiles[i]) ? i : 0;
+  prof = profiles[idx] || null;
+  if (!prof) return false;
+  if (!prof.wallet || typeof prof.wallet !== 'object') prof.wallet = {};
+  if (!Array.isArray(prof.wallet.income)) prof.wallet.income = [];
+  W = prof.wallet;
+  return true;
+}
+function save(){
+  profiles[idx] = prof;
+  try { localStorage.setItem('driver_profiles', JSON.stringify(profiles)); } catch(e){ toast('⚠️ Не удалось сохранить'); }
+}
+function opts(){
+  var o = W.inc || {};
+  var has = function(c){ return CURS.some(function(x){ return x.c === c; }); };
+  return {cur: has(o.cur) ? o.cur : 'PLN', cmp: (o.cmp === '' || has(o.cmp)) ? o.cmp : 'EUR', rule: o.rule === 'same' ? 'same' : 'prev'};
+}
+/* глазок: запоминаем только на этом телефоне */
+var hide = false;
+try { hide = localStorage.getItem('income_hide') === '1'; } catch(e){}
+function H(s){ return hide ? String(s).replace(/\d/g, '*') : s; }
+
+/* ---------- курсы: тот же кэш, что и в кошельке (x = валюты за 1 EUR; PLN — НБП, BYN — НБРБ) ---------- */
+var RK = 'wallet_rates_v1', rates = {};
+try { rates = JSON.parse(localStorage.getItem(RK)) || {}; } catch(e){ rates = {}; }
+function saveRates(){ try { localStorage.setItem(RK, JSON.stringify(rates)); } catch(e){} }
+function addDays(iso, n){ var t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); }
+function fetchJson(url){
+  return new Promise(function(res, rej){
+    var done = false, ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function(){ if (ctl) ctl.abort(); if (!done){ done = true; rej(new Error('timeout')); } }, 7000);
+    fetch(url, ctl ? {signal: ctl.signal} : {}).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){ clearTimeout(tm); if (!done){ done = true; res(j); } }, function(e){ clearTimeout(tm); if (!done){ done = true; rej(e); } });
+  });
+}
+function netRate(cur, d){
+  if (cur === 'PLN') return fetchJson('https://api.nbp.pl/api/exchangerates/rates/a/eur/' + addDays(d, -10) + '/' + d + '/?format=json').then(function(j){
+    var a = j.rates || []; if (!a.length) throw new Error('empty');
+    var l = a[a.length - 1]; return {x: l.mid, src: 'НБП', rd: l.effectiveDate};
+  });
+  if (cur === 'BYN') return fetchJson('https://api.nbrb.by/exrates/rates/EUR?parammode=2&ondate=' + d).then(function(j){
+    if (!j || !j.Cur_OfficialRate) throw new Error('empty');
+    return {x: j.Cur_OfficialRate / (j.Cur_Scale || 1), src: 'НБРБ', rd: d};
+  });
+  return Promise.reject(new Error('cur'));
+}
+function cachedRate(cur, d){
+  var c = rates[cur] || {};
+  if (c[d]) return {x: c[d].x, ap: 0};
+  var ks = Object.keys(c).sort(); if (!ks.length) return null;
+  var best = ks[0]; ks.forEach(function(k){ if (k <= d) best = k; });
+  return {x: c[best].x, ap: 1};
+}
+function getRate(cur, d){
+  if (cur === 'EUR') return Promise.resolve({x: 1, ap: 0});
+  var h = cachedRate(cur, d);
+  if (h && !h.ap) return Promise.resolve(h);
+  return netRate(cur, d).then(function(r){
+    (rates[cur] = rates[cur] || {})[d] = {x: r.x, src: r.src, rd: r.rd}; saveRates();
+    return {x: r.x, ap: 0};
+  }).catch(function(){ return h || null; });
+}
+/* у выплаты хранятся курсы на день получения: e.r[валюта] = сколько за 1 EUR, e.ap[валюта] = 1 если курс приблизительный */
+function need(e){
+  var o = opts(), set = {};
+  [e.c, o.cur, o.cmp].forEach(function(c){ if (c && c !== 'EUR') set[c] = 1; });
+  return Object.keys(set).filter(function(c){ return !(e.r && e.r[c] > 0) || (e.ap && e.ap[c]); });
+}
+function seedRates(e){
+  e.r = e.r || {}; e.ap = e.ap || {};
+  need(e).forEach(function(c){
+    var h = cachedRate(c, e.d);
+    if (h && !(e.r[c] > 0)){ e.r[c] = h.x; if (h.ap) e.ap[c] = 1; else delete e.ap[c]; }
+  });
+}
+var fixing = false;
+function fixRates(){
+  if (fixing) return;
+  var todo = [];
+  W.income.forEach(function(e){ need(e).forEach(function(c){ todo.push([e, c]); }); });
+  if (!todo.length) return;
+  fixing = true; var changed = false;
+  (function next(i){
+    if (i >= todo.length){ fixing = false; if (changed){ save(); render(); } return; }
+    var e = todo[i][0], c = todo[i][1];
+    getRate(c, e.d).then(function(g){
+      if (g && g.x > 0 && (!(e.r && e.r[c] > 0) || !g.ap)){
+        e.r = e.r || {}; e.ap = e.ap || {}; e.r[c] = g.x;
+        if (g.ap) e.ap[c] = 1; else delete e.ap[c];
+        changed = true;
+      }
+      next(i + 1);
+    });
+  })(0);
+}
+window.addEventListener('online', fixRates);
+function xOf(e, c){ return c === 'EUR' ? 1 : (e.r && e.r[c] > 0 ? e.r[c] : null); }
+function conv(e, t){
+  if (e.c === t) return e.a;
+  var a = xOf(e, e.c), b = xOf(e, t);
+  return (a && b) ? Math.round(e.a / a * b) : null;
+}
+
+/* ---------- диалоги ---------- */
+function openDlg(title, html, buttons){
+  $('dTitle').textContent = title; $('dTitle').style.display = title ? '' : 'none';
+  $('dBody').innerHTML = html;
+  var bb = $('dBtns'); bb.innerHTML = '';
+  buttons.forEach(function(b){
+    var el = document.createElement('button');
+    el.className = 'btn ' + (b.cls || 'plain'); el.textContent = b.text;
+    el.onclick = function(){ var r = b.fn ? b.fn() : null; if (r !== false) closeDlg(); };
+    bb.appendChild(el);
+  });
+  $('ov').classList.add('show');
+}
+function closeDlg(){ $('ov').classList.remove('show'); }
+function mkChecks(host, items, val, onPick){
+  function draw(){
+    host.innerHTML = '';
+    items.forEach(function(it){
+      var on = it.v === val, d = document.createElement('div');
+      d.className = 'it' + (on ? ' on' : '');
+      d.innerHTML = '<span class="bx">' + (on ? CHECK : '') + '</span>' + esc(it.t);
+      if (it.wide) d.style.gridColumn = 'span ' + it.wide;
+      d.onclick = function(){ if (val === it.v) return; val = it.v; draw(); onPick(it.v); };
+      host.appendChild(d);
+    });
+  }
+  draw();
+}
+
+/* ---------- шестерёнка ---------- */
+function openGear(){
+  var o = opts(), cur = o.cur, cmp = o.cmp, rule = o.rule;
+  var html = '<div class="cap">Основная валюта</div><div class="g3" id="gCur"></div>'
+    + '<div class="cap">Мелко под суммой (для сравнения)</div><div class="g3" id="gCmp"></div>'
+    + '<div class="cap">Зарплата приходит</div><div class="g3" id="gRule"></div>';
+  openDlg('Настройки', html, [{text:'Сохранить', cls:'main', fn:function(){
+    W.inc = {cur:cur, cmp:(cmp === cur ? '' : cmp), rule:rule};
+    save(); render(); fixRates(); toast('✅ Сохранено');
+  }}, {text:'Отмена'}]);
+  mkChecks($('gCur'), CURS.map(function(x){ return {v:x.c, t:x.l}; }), cur, function(v){ cur = v; });
+  mkChecks($('gCmp'), CURS.map(function(x){ return {v:x.c, t:x.l}; }).concat([{v:'', t:'нет'}]), cmp, function(v){ cmp = v; });
+  mkChecks($('gRule'), [{v:'prev', t:'в следующем месяце', wide:3}, {v:'same', t:'в том же месяце', wide:3}], rule, function(v){ rule = v; });
+}
+
+/* ---------- добавить: сумма, дата, месяц ---------- */
+function openAdd(){
+  var o = opts(), amt = '', date = todayIso(), manual = false;
+  var month = mKeyOf(date, o.rule === 'prev' ? 1 : 0);
+  var html = '<div class="big" id="big"></div>'
+    + '<div class="flds"><div class="fld"><small>Получено</small><b id="dTxt"></b><input type="date" id="fd"></div>'
+    + '<div class="fld hl"><small>За месяц</small><b id="mTxt"></b><select id="fm"></select></div></div>'
+    + '<div class="pad" id="pad"></div>';
+  openDlg('Новая выплата', html, [{text:'Сохранить', cls:'main', fn:function(){
+    var cents = Math.round(parseFloat(amt || '0') * 100);
+    if (!(cents > 0)){ toast('Введите сумму'); return false; }
+    var e = {id: Date.now(), d: date, m: month, a: cents, c: o.cur, r: {}, ap: {}};
+    seedRates(e);
+    W.income.push(e); save();
+    yr = +month.slice(0,4); openM = month;
+    render(); fixRates();
+    toast('✅ Добавлено · ' + MONTHS[+month.slice(5) - 1]);
+  }}, {text:'Отмена'}]);
+  $('fd').value = date;
+  function fmtAmt(s){
+    var p = s.split('.'), i = p[0] === '' ? '0' : p[0];
+    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return s.indexOf('.') >= 0 ? i + ',' + p[1] : i;
+  }
+  function fillMonths(){
+    var sel = $('fm'), t = todayIso(), list = [];
+    for (var b = -1; b < 14; b++) list.push(mKeyOf(t, b));
+    if (list.indexOf(month) < 0) list.push(month);
+    list.sort().reverse();
+    sel.innerHTML = list.map(function(k){ return '<option value="' + k + '"' + (k === month ? ' selected' : '') + '>' + MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0,4) + '</option>'; }).join('');
+  }
+  function upd(){
+    $('big').innerHTML = (amt ? esc(fmtAmt(amt)) : '<span class="ph">0</span>') + '<small>' + esc(sym(o.cur)) + '</small>';
+    $('dTxt').textContent = fmtDate(date);
+    $('mTxt').textContent = MONTHS[+month.slice(5) - 1] + ' ' + month.slice(0,4);
+    fillMonths();
+  }
+  ['1','2','3','4','5','6','7','8','9',',','0','⌫'].forEach(function(k){
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+    b.onclick = function(){
+      if (k === '⌫') amt = amt.slice(0, -1);
+      else if (k === ','){ if (amt.indexOf('.') < 0) amt = (amt || '0') + '.'; }
+      else {
+        var dot = amt.indexOf('.');
+        if (dot >= 0 && amt.length - dot > 2) return;
+        if (dot < 0 && amt.length >= 7) return;
+        amt = (amt === '0') ? k : amt + k;
+      }
+      upd();
+    };
+    $('pad').appendChild(b);
+  });
+  $('fd').onchange = function(){
+    date = this.value || todayIso();
+    if (!manual) month = mKeyOf(date, o.rule === 'prev' ? 1 : 0);
+    upd();
+  };
+  $('fm').onchange = function(){ month = this.value; manual = true; upd(); };
+  upd();
+}
+
+/* ---------- отрисовка ---------- */
+var now0 = new Date(), curYear = now0.getFullYear(), curMonth = now0.getMonth() + 1;
+var yr = curYear, openM = null;
+function render(){
+  var o = opts(), showCmp = o.cmp && o.cmp !== o.cur, unk = false;
+  $('eye').innerHTML = hide ? EYE_OFF : EYE_ON;
+  $('eye').classList.toggle('on', hide);
+  $('yTxt').textContent = yr;
+  var yearsAll = W.income.map(function(e){ return +e.m.slice(0,4); });
+  var minY = Math.min.apply(null, yearsAll.concat([curYear])), maxY = Math.max.apply(null, yearsAll.concat([curYear]));
+  $('yPrev').disabled = yr <= minY; $('yNext').disabled = yr >= maxY;
+
+  var byM = {}, last = 0;
+  W.income.forEach(function(e){
+    if (+e.m.slice(0,4) !== yr) return;
+    var mi = +e.m.slice(5), b = byM[mi] || (byM[mi] = {list:[], p:0, c:0, pu:false, cu:false});
+    b.list.push(e); last = Math.max(last, mi);
+    var p = conv(e, o.cur), c = showCmp ? conv(e, o.cmp) : null;
+    if (p === null) b.pu = true; else b.p += p;
+    if (showCmp){ if (c === null) b.cu = true; else b.c += c; }
+  });
+  var upto = yr < curYear ? 12 : Math.max(curMonth, last);
+  if (yr > curYear) upto = Math.max(last, 1);
+
+  var html = '', n = 0, tp = 0, tc = 0;
+  for (var m = 1; m <= upto; m++){
+    var b = byM[m], key = yr + '-' + pad2(m);
+    if (!b){ html += '<div class="m empty"><div class="mh"><span class="mn">' + MONTHS[m-1] + '</span><span class="am"><b>—</b></span></div></div>'; continue; }
+    n++; tp += b.p; tc += b.c; if (b.cu || b.pu) unk = true;
+    var isOpen = openM === key;
+    html += '<div class="m" data-k="' + key + '"><div class="mh"><span class="mn">' + MONTHS[m-1] + '<i>' + (isOpen ? '▾' : '▸') + '</i></span>'
+      + '<span class="am"><b>' + H(whole(b.p) + ' ' + sym(o.cur)) + (b.pu ? ' *' : '') + '</b>'
+      + (showCmp ? '<small>' + (b.cu && !b.c ? '—' : H('≈ ' + whole(b.c) + ' ' + sym(o.cmp)) + (b.cu ? ' *' : '')) + '</small>' : '') + '</span></div>';
+    if (isOpen){
+      html += '<div class="sub">';
+      b.list.sort(function(x, y){ return x.d < y.d ? 1 : -1; }).forEach(function(e){
+        html += '<div class="sr"><span><span class="mut">получено ' + fmtDate(e.d) + '</span><br><b>' + H(whole(e.a) + ' ' + sym(e.c)) + '</b></span>'
+          + '<button class="x" data-id="' + e.id + '" aria-label="Удалить">✕</button></div>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+  $('list').innerHTML = html;
+  if (!n){ $('tot').innerHTML = '<div class="mut" style="text-align:center;padding:8px 0">Пока нет выплат за ' + yr + ' год</div>'; }
+  else {
+    $('tot').innerHTML =
+      '<div class="tr"><span>Итого за ' + n + ' мес.</span><span class="am"><b>' + H(whole(tp) + ' ' + sym(o.cur)) + '</b>' + (showCmp ? '<small>' + H('≈ ' + whole(tc) + ' ' + sym(o.cmp)) + '</small>' : '') + '</span></div>'
+      + '<div class="tr sm"><span class="mut" style="font-size:15px">В среднем за месяц</span><span class="am"><b>' + H(whole(tp / n) + ' ' + sym(o.cur)) + '</b>' + (showCmp ? '<small>' + H('≈ ' + whole(tc / n) + ' ' + sym(o.cmp)) + '</small>' : '') + '</span></div>';
+  }
+  var note = $('note');
+  note.classList.toggle('hidden', !unk);
+  note.textContent = '* курс на день получения подтянется, когда появится сеть';
+
+  [].forEach.call($('list').querySelectorAll('.m[data-k]'), function(el){
+    el.onclick = function(ev){
+      if (ev.target.closest('.x')) return;
+      var k = el.getAttribute('data-k'); openM = (openM === k) ? null : k; render();
+    };
+  });
+  [].forEach.call($('list').querySelectorAll('.x'), function(bt){
+    bt.onclick = function(ev){
+      ev.stopPropagation();
+      var id = +bt.getAttribute('data-id');
+      openDlg('Удалить выплату?', '', [{text:'Да', cls:'out', fn:function(){ W.income = W.income.filter(function(e){ return e.id !== id; }); save(); render(); }}, {text:'Нет'}]);
+    };
+  });
+}
+
+/* ---------- запуск ---------- */
+(function(){
+  if (!load()){ $('main').classList.add('hidden'); $('bAdd').classList.add('hidden'); $('noProfile').classList.remove('hidden'); return; }
+  $('bAdd').onclick = openAdd;
+  $('gear').onclick = openGear;
+  $('eye').onclick = function(){ hide = !hide; try { localStorage.setItem('income_hide', hide ? '1' : '0'); } catch(e){} render(); };
+  $('yPrev').onclick = function(){ yr--; openM = null; render(); };
+  $('yNext').onclick = function(){ yr++; openM = null; render(); };
+  $('ov').onclick = function(e){ if (e.target === $('ov')) closeDlg(); };
+  $('back').addEventListener('click', function(e){
+    e.preventDefault();
+    if (document.referrer.indexOf('wallet.html') >= 0 && history.length > 1) history.back(); else location.replace('wallet.html');
+  });
+  W.income.forEach(seedRates);
+  render(); fixRates();
+})();
+</script>
+</body>
+</html>
