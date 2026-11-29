@@ -8,33 +8,39 @@
 :root{--bg:#161a28;--card:#262b3d;--line:#343a52;--txt:#e9ecf4;--mut:#a3acc2;--acc:#f5a524;--green:#3fbf8a;--red:#f0707a;--btn:#2f3550;--bline:#454d6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;padding:12px;display:flex;justify-content:center}
-.app{width:100%;max-width:480px;padding-bottom:90px}
+.app{width:100%;max-width:480px;padding-bottom:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mut{color:var(--mut);font-size:13px}
 .title{font-size:19px;font-weight:600}
 .ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--bline);background:var(--btn);color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0}
 .ib.on{color:var(--acc);border-color:var(--acc)}
-.yr{display:flex;align-items:center;justify-content:center;gap:18px;font-size:18px;font-weight:600;padding:2px 0 6px}
-.yr button{background:transparent;border:0;color:var(--mut);font-size:26px;padding:2px 14px;cursor:pointer;font-family:inherit}
+.yr{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:600;padding:0 0 8px}
+.yn{display:flex;align-items:center;gap:4px}
+.addb{background:var(--acc);color:#2a1c00;border:0;border-radius:12px;padding:10px 16px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.yr .yn button{background:transparent;border:0;color:var(--mut);font-size:26px;padding:2px 10px;cursor:pointer;font-family:inherit}
 .yr button:disabled{opacity:.25}
-.m{border-top:1px solid var(--line);padding:11px 4px;cursor:pointer}
+.m{border-top:1px solid var(--line);padding:6px 4px;cursor:pointer}
 .m:first-child{border-top:0}
 .mh{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.mn{font-size:17px}
+.mn{font-size:15px}
 .mn i{font-style:normal;color:var(--mut);font-size:13px;margin-left:6px}
-.am{text-align:right;font-variant-numeric:tabular-nums}
-.am b{display:block;font-size:19px;font-weight:600}
-.am small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.am{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.am b{font-size:16px;font-weight:600}
+.am small{color:var(--mut);font-size:12.5px;margin-left:5px}
 .m.empty .mn,.m.empty .am b{color:#5d6788}
 .m.empty{cursor:default}
+.m.one{border-left:3px solid var(--green);padding-left:9px;margin-left:-4px;background:rgba(63,191,138,.07);border-radius:0 8px 8px 0}
+.m.one.tax .mn{color:var(--green)}
+.m.one.oth{border-left-color:#8b9cff;background:rgba(139,156,255,.08)}
+.m.one.oth .mn{color:#a9b6ff}
 .sub{margin:8px 0 2px;background:#1c2030;border-radius:12px;padding:2px 12px}
-.sr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .sr:first-child{border-top:0}
-.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:15px;cursor:pointer;padding:0;flex-shrink:0}
+.x{width:34px;height:34px;border-radius:10px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:15px;cursor:pointer;padding:0;flex-shrink:0}
 .tot{border-top:2px solid var(--txt);margin-top:8px;padding-top:8px}
-.tr{display:flex;justify-content:space-between;align-items:center;padding:6px 4px}
-.tr b{font-size:21px}.tr.sm b{font-size:18px}
+.tr{display:flex;justify-content:space-between;align-items:center;padding:5px 4px;gap:8px;font-size:15px}
+.tr b{font-size:18px}.tr.sm b{font-size:16px}
 .tr .am small{font-weight:400}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;width:calc(100% - 24px);max-width:456px;background:var(--acc);color:#2a1c00;border:0;border-radius:16px;padding:17px;font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .btn{flex:1;border-radius:12px;padding:14px 4px;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
@@ -65,6 +71,8 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .it.on .bx{background:var(--acc);border-color:var(--acc);color:#2a1c00}
 .cap{color:var(--mut);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:12px 0 0}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:92%;background:var(--btn);color:var(--txt);border:1px solid var(--bline);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.4;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60}
+#gType .it{font-size:13.5px;gap:5px;padding:0 6px}
+#gType .bx{width:15px;height:15px}
 .hidden{display:none}
 </style>
 </head>
@@ -82,14 +90,13 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 
   <div id="main">
     <div class="card">
-      <div class="yr"><button id="yPrev" aria-label="Предыдущий год">‹</button><span id="yTxt"></span><button id="yNext" aria-label="Следующий год">›</button></div>
+      <div class="yr"><span class="yn"><button id="yPrev" aria-label="Предыдущий год">‹</button><span id="yTxt"></span><button id="yNext" aria-label="Следующий год">›</button></span><button class="addb" id="bAdd">＋ Добавить</button></div>
       <div id="list"></div>
       <div class="tot" id="tot"></div>
     </div>
     <div class="mut hidden" id="note" style="padding:0 6px"></div>
   </div>
 </div>
-<button class="fab" id="bAdd">＋ Добавить</button>
 
 <div class="ov" id="ov"><div class="dlg"><h3 id="dTitle"></h3><div id="dBody"></div><div class="btns" id="dBtns"></div></div></div>
 <div id="toast"></div>
@@ -213,7 +220,12 @@ function fixRates(){
   })(0);
 }
 window.addEventListener('online', fixRates);
-function ymOf(e){ return e.t === 'tax' ? e.d.slice(0,7) : e.m; }
+var ONE = {tax:'Возврат налога', oth:'Прочее'};
+function ymOf(e){ return ONE[e.t] ? e.d.slice(0,7) : e.m; }
+function amtH(p, pu, c, cu, o, showCmp){
+  return '<span class="am"><b>' + H(whole(p) + ' ' + sym(o.cur)) + (pu ? ' *' : '') + '</b>'
+    + (showCmp ? '<small>' + ((cu && !c) ? '/ —' : H('/ ' + whole(c) + ' ' + sym(o.cmp)) + (cu ? ' *' : '')) + '</small>' : '') + '</span>';
+}
 function xOf(e, c){ return c === 'EUR' ? 1 : (e.r && e.r[c] > 0 ? e.r[c] : null); }
 function conv(e, t){
   if (e.c === t) return e.a;
@@ -269,7 +281,7 @@ function openGear(){
 function openAdd(){
   var o = opts(), amt = '', date = todayIso(), manual = false, type = 'sal';
   var month = mKeyOf(date, o.rule === 'prev' ? 1 : 0);
-  var html = '<div class="g3" id="gType" style="grid-template-columns:1fr 1fr;margin:2px 0 4px"></div><div class="big" id="big"></div>'
+  var html = '<div class="g3" id="gType" style="margin:2px 0 4px;grid-template-columns:1.1fr 1.6fr 1fr"></div><div class="big" id="big"></div>'
     + '<div class="flds"><div class="fld"><small>Получено</small><b id="dTxt"></b><input type="date" id="fd"></div>'
     + '<div class="fld hl" id="fmBox"><small>За месяц</small><b id="mTxt"></b><select id="fm"></select></div></div>'
     + '<div class="pad" id="pad"></div>';
@@ -277,12 +289,12 @@ function openAdd(){
     var cents = Math.round(parseFloat(amt || '0') * 100);
     if (!(cents > 0)){ toast('Введите сумму'); return false; }
     var e = {id: Date.now(), d: date, a: cents, c: o.cur, r: {}, ap: {}};
-    if (type === 'tax') e.t = 'tax'; else e.m = month;
+    if (type !== 'sal') e.t = type; else e.m = month;
     seedRates(e);
     W.income.push(e); save();
-    if (type === 'tax'){ yr = +date.slice(0,4); openM = 'tax'; } else { yr = +month.slice(0,4); openM = month; }
+    if (type !== 'sal'){ yr = +date.slice(0,4); openM = type; } else { yr = +month.slice(0,4); openM = month; }
     render(); fixRates();
-    toast(type === 'tax' ? '✅ Добавлен возврат налога' : '✅ Добавлено · ' + MONTHS[+month.slice(5) - 1]);
+    toast(type !== 'sal' ? '✅ Добавлено · ' + ONE[type] : '✅ Добавлено · ' + MONTHS[+month.slice(5) - 1]);
   }}, {text:'Отмена'}]);
   $('fd').value = date;
   function fmtAmt(s){
@@ -302,7 +314,7 @@ function openAdd(){
     $('dTxt').textContent = fmtDate(date);
     $('mTxt').textContent = MONTHS[+month.slice(5) - 1] + ' ' + month.slice(0,4);
     fillMonths();
-    $('fmBox').style.display = type === 'tax' ? 'none' : '';
+    $('fmBox').style.display = type !== 'sal' ? 'none' : '';
   }
   ['1','2','3','4','5','6','7','8','9',',','0','⌫'].forEach(function(k){
     var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
@@ -325,7 +337,7 @@ function openAdd(){
     upd();
   };
   $('fm').onchange = function(){ month = this.value; manual = true; upd(); };
-  mkChecks($('gType'), [{v:'sal', t:'Зарплата'}, {v:'tax', t:'Возврат налога'}], type, function(v){ type = v; upd(); });
+  mkChecks($('gType'), [{v:'sal', t:'Зарплата'}, {v:'tax', t:'Возврат налога'}, {v:'oth', t:'Прочее'}], type, function(v){ type = v; upd(); });
   upd();
 }
 
@@ -341,68 +353,57 @@ function render(){
   var minY = Math.min.apply(null, yearsAll.concat([curYear])), maxY = Math.max.apply(null, yearsAll.concat([curYear]));
   $('yPrev').disabled = yr <= minY; $('yNext').disabled = yr >= maxY;
 
-  var byM = {}, last = 0, taxL = [], xp = 0, xc = 0, xu = false;
+  var byM = {}, last = 0, oneM = {}, xp = 0, xc = 0, nOne = 0;
   W.income.forEach(function(e){
     if (+ymOf(e).slice(0,4) !== yr) return;
-    if (e.t === 'tax'){
-      taxL.push(e);
-      var tp0 = conv(e, o.cur), tc0 = showCmp ? conv(e, o.cmp) : null;
-      if (tp0 === null) xu = true; else xp += tp0;
-      if (showCmp){ if (tc0 === null) xu = true; else xc += tc0; }
+    var p = conv(e, o.cur), c = showCmp ? conv(e, o.cmp) : null;
+    if (ONE[e.t]){
+      var oi = +e.d.slice(5,7); (oneM[oi] = oneM[oi] || []).push(e); nOne++; last = Math.max(last, oi);
+      if (p === null) unk = true; else xp += p;
+      if (showCmp){ if (c === null) unk = true; else xc += c; }
       return;
     }
     var mi = +e.m.slice(5), b = byM[mi] || (byM[mi] = {list:[], p:0, c:0, pu:false, cu:false});
     b.list.push(e); last = Math.max(last, mi);
-    var p = conv(e, o.cur), c = showCmp ? conv(e, o.cmp) : null;
     if (p === null) b.pu = true; else b.p += p;
     if (showCmp){ if (c === null) b.cu = true; else b.c += c; }
   });
   var upto = yr < curYear ? 12 : Math.max(curMonth, last);
   if (yr > curYear) upto = Math.max(last, 1);
+  function subH(list){
+    var h = '<div class="sub">';
+    list.sort(function(x, y){ return x.d < y.d ? 1 : -1; }).forEach(function(e){
+      h += '<div class="sr"><span><span class="mut">получено ' + fmtDate(e.d) + '</span> &nbsp;<b>' + H(whole(e.a) + ' ' + sym(e.c)) + '</b></span>'
+        + '<button class="x" data-id="' + e.id + '" aria-label="Удалить">✕</button></div>';
+    });
+    return h + '</div>';
+  }
 
   var html = '', n = 0, tp = 0, tc = 0;
-  if (xu) unk = true;
   for (var m = 1; m <= upto; m++){
     var b = byM[m], key = yr + '-' + pad2(m);
-    if (!b){ html += '<div class="m empty"><div class="mh"><span class="mn">' + MONTHS[m-1] + '</span><span class="am"><b>—</b></span></div></div>'; continue; }
-    n++; tp += b.p; tc += b.c; if (b.cu || b.pu) unk = true;
-    var isOpen = openM === key;
-    html += '<div class="m" data-k="' + key + '"><div class="mh"><span class="mn">' + MONTHS[m-1] + '<i>' + (isOpen ? '▾' : '▸') + '</i></span>'
-      + '<span class="am"><b>' + H(whole(b.p) + ' ' + sym(o.cur)) + (b.pu ? ' *' : '') + '</b>'
-      + (showCmp ? '<small>' + (b.cu && !b.c ? '—' : H('≈ ' + whole(b.c) + ' ' + sym(o.cmp)) + (b.cu ? ' *' : '')) + '</small>' : '') + '</span></div>';
-    if (isOpen){
-      html += '<div class="sub">';
-      b.list.sort(function(x, y){ return x.d < y.d ? 1 : -1; }).forEach(function(e){
-        html += '<div class="sr"><span><span class="mut">получено ' + fmtDate(e.d) + '</span><br><b>' + H(whole(e.a) + ' ' + sym(e.c)) + '</b></span>'
-          + '<button class="x" data-id="' + e.id + '" aria-label="Удалить">✕</button></div>';
-      });
-      html += '</div>';
+    if (!b){ html += '<div class="m empty"><div class="mh"><span class="mn">' + MONTHS[m-1] + '</span><span class="am"><b>—</b></span></div></div>'; }
+    else {
+      n++; tp += b.p; tc += b.c; if (b.cu || b.pu) unk = true;
+      var isOpen = openM === key;
+      html += '<div class="m" data-k="' + key + '"><div class="mh"><span class="mn">' + MONTHS[m-1] + '<i>' + (isOpen ? '▾' : '▸') + '</i></span>'
+        + amtH(b.p, b.pu, b.c, b.cu, o, showCmp) + '</div>' + (isOpen ? subH(b.list) : '') + '</div>';
     }
-    html += '</div>';
-  }
-  if (taxL.length){
-    var tOpen = openM === 'tax';
-    html += '<div class="m" data-k="tax"><div class="mh"><span class="mn">Возврат налога<i>' + (tOpen ? '▾' : '▸') + '</i></span>'
-      + '<span class="am"><b>' + H(whole(xp) + ' ' + sym(o.cur)) + '</b>'
-      + (showCmp ? '<small>' + ((xu && !xc) ? '—' : H('≈ ' + whole(xc) + ' ' + sym(o.cmp)) + (xu ? ' *' : '')) + '</small>' : '') + '</span></div>';
-    if (tOpen){
-      html += '<div class="sub">';
-      taxL.sort(function(x, y){ return x.d < y.d ? 1 : -1; }).forEach(function(e){
-        html += '<div class="sr"><span><span class="mut">получено ' + fmtDate(e.d) + '</span><br><b>' + H(whole(e.a) + ' ' + sym(e.c)) + '</b></span>'
-          + '<button class="x" data-id="' + e.id + '" aria-label="Удалить">✕</button></div>';
-      });
-      html += '</div>';
-    }
-    html += '</div>';
+    (oneM[m] || []).sort(function(x, y){ return x.d < y.d ? -1 : 1; }).forEach(function(e){
+      var p = conv(e, o.cur), c = showCmp ? conv(e, o.cmp) : null, k = 'e' + e.id, op = openM === k;
+      html += '<div class="m one ' + e.t + '" data-k="' + k + '"><div class="mh"><span class="mn">' + ONE[e.t] + ' <i>' + fmtDate(e.d).slice(0,5) + '</i></span>'
+        + amtH(p === null ? 0 : p, p === null, c === null ? 0 : c, c === null, o, showCmp) + '</div>'
+        + (op ? subH([e]) : '') + '</div>';
+    });
   }
   $('list').innerHTML = html;
-  if (!n && !taxL.length){ $('tot').innerHTML = '<div class="mut" style="text-align:center;padding:8px 0">Пока нет выплат за ' + yr + ' год</div>'; }
+  if (!n && !nOne){ $('tot').innerHTML = '<div class="mut" style="text-align:center;padding:8px 0">Пока нет выплат за ' + yr + ' год</div>'; }
   else if (!n){ $('tot').innerHTML = ''; }
   else {
     $('tot').innerHTML =
-      '<div class="tr"><span>Итого за ' + n + ' мес.</span><span class="am"><b>' + H(whole(tp) + ' ' + sym(o.cur)) + '</b>' + (showCmp ? '<small>' + H('≈ ' + whole(tc) + ' ' + sym(o.cmp)) + '</small>' : '') + '</span></div>'
-      + (taxL.length ? '<div class="tr"><span>Всего за год</span><span class="am"><b>' + H(whole(tp + xp) + ' ' + sym(o.cur)) + '</b>' + (showCmp ? '<small>' + H('≈ ' + whole(tc + xc) + ' ' + sym(o.cmp)) + '</small>' : '') + '</span></div>' : '')
-      + '<div class="tr sm"><span class="mut" style="font-size:15px">В среднем за месяц' + (taxL.length ? ' (без налога)' : '') + '</span><span class="am"><b>' + H(whole(tp / n) + ' ' + sym(o.cur)) + '</b>' + (showCmp ? '<small>' + H('≈ ' + whole(tc / n) + ' ' + sym(o.cmp)) + '</small>' : '') + '</span></div>';
+      '<div class="tr"><span>Итого за ' + n + ' мес.</span>' + amtH(tp, false, tc, false, o, showCmp) + '</div>'
+      + (nOne ? '<div class="tr"><span>Всего за год</span>' + amtH(tp + xp, false, tc + xc, false, o, showCmp) + '</div>' : '')
+      + '<div class="tr sm"><span class="mut">В среднем за мес.' + (nOne ? ' (зарплата)' : '') + '</span>' + amtH(tp / n, false, tc / n, false, o, showCmp) + '</div>';
   }
   var note = $('note');
   note.classList.toggle('hidden', !unk);
