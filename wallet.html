@@ -337,15 +337,19 @@ function openDefs(){
 /* ---------- сегодняшние курсы в шапке: zł с НБП, Br с НБРБ; без сети показываем последние известные с датой ---------- */
 var rateInfo = {};
 function drawRates(){
-  var el = $('rateLine'), parts = [], old = '';
+  var el = $('rateLine'), items = [], stale = false;
   CURS.forEach(function(c){
     var r = rateInfo[c.c]; if (c.c === 'EUR' || !r) return;
-    parts.push('<b>' + fmtRate(r.x) + '</b> ' + esc(c.s));
-    if (r.ap && !old) old = fmtDay(r.rd);
+    items.push({t: '<b>' + fmtRate(r.x) + '</b> ' + esc(c.s), d: r.rd ? fmtDay(r.rd) : ''});
+    if (r.ap) stale = true;
   });
-  if (!parts.length){ el.classList.add('hidden'); return; }
+  if (!items.length){ el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  el.innerHTML = '1 € = ' + parts.join(' · ') + (old ? ' · на ' + old : '');
+  var same = items.every(function(it){ return it.d === items[0].d; });
+  var mark = function(d){ return d ? ' <span style="' + (stale ? 'color:var(--acc)' : '') + '">(на ' + d + ')</span>' : ''; };
+  el.innerHTML = '1 € = ' + (same
+    ? items.map(function(it){ return it.t; }).join(' · ') + mark(items[0].d)
+    : items.map(function(it){ return it.t + mark(it.d); }).join(' · '));
 }
 function initRates(){
   var T = todayIso();
