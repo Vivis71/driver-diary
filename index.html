@@ -1574,6 +1574,7 @@ button:not(:disabled), [role="button"] { cursor: pointer; }
     <div id="toast" onclick="this.style.opacity=0" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;background:#2f3550;color:#e9ecf4;border:1px solid #454d6b;padding:18px 22px;border-radius:16px;font-size:18px;font-weight:500;line-height:1.4;text-align:center;white-space:pre-line;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9999;box-shadow:0 8px 20px rgba(0,0,0,.5)"></div>
 
     <script src="shifts.js"></script>
+    <script src="plan.js"></script>
     <script>
         function toastFill(t, text){
           t.textContent = '';
@@ -2089,13 +2090,30 @@ button:not(:disabled), [role="button"] { cursor: pointer; }
             return `${dayStr}.${monthStr}.${yearStr}`;
         }
 
+        // Плановый съезд из графика: конец текущего рабочего периода (с учётом сохранённых правок). null — если график не позволяет определить.
+        function plannedHomeDate() {
+            try {
+                if (typeof window.planTimeline !== 'function' || !userProfile || !userProfile.schedule) return null;
+                const tl = window.planTimeline(userProfile.schedule, userProfile.day || 'Суббота');
+                if (!tl || tl.empty) return null;
+                const cur = tl.where(tl, tl.T).cur;      // по графику сейчас на работе
+                if (!cur) return null;
+                const left = cur.e - tl.T;
+                if (left < 0 || left > 70) return null;  // подозрительно далеко — не рискуем
+                const d = new Date(cur.e * 86400000);
+                const p = n => String(n).padStart(2, '0');
+                return p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear();
+            } catch (e) { return null; }
+        }
+
         function copyHomeMessage() {
-            const targetDate = getNextDateForDay(userProfile.day || 'Суббота');
+            const planned = plannedHomeDate();
+            const targetDate = planned || getNextDateForDay(userProfile.day || 'Суббота');
             const msg = `${userProfile.lname || ''} ${userProfile.fname || ''} zjazd do domu  ${targetDate} (${userProfile.dest || 'Warszawa'})`;
             
             copyToClipboard(msg).then(ok => {
                 showToast(ok
-                    ? '✅ ' + msg
+                    ? '✅ ' + msg + (planned ? '\n(дата по графику)' : '\n(ближайший ' + String(userProfile.day || 'Суббота').toLowerCase() + ': в графике нет текущей смены)')
                     : `⚠️ Не скопировано\n${msg}`, 5000);
             });
         }
@@ -2366,6 +2384,44 @@ button:not(:disabled), [role="button"] { cursor: pointer; }
         window.refreshBackupBar();
         // просим браузер не удалять данные самому при нехватке места (ручную очистку это не отменяет)
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    });
+})();
+</script>
+
+<script>
+/* Кнопка «Назад» телефона: сначала закрывает открытое окно (журнал, настройки и т.п.), и только потом выходит из приложения */
+(function () {
+    var OV = ['timeModal', 'flowModal', 'weekModal', 'pauseModal', 'profileSettingsModal', 'journalModal'];
+    function isOpen(el) {
+        if (!el) return false;
+        if (el.classList.contains('hidden')) return false;
+        if (el.style && el.style.display) return el.style.display !== 'none';
+        return el.className.indexOf('fixed') >= 0;
+    }
+    function closeTop() {
+        for (var i = 0; i < OV.length; i++) {
+            var el = document.getElementById(OV[i]);
+            if (isOpen(el)) {
+                if (OV[i] === 'journalModal' && typeof window.closeJournal === 'function') window.closeJournal();
+                else if (el.style && el.style.display) el.style.display = 'none';
+                else el.classList.add('hidden');
+                return true;
+            }
+        }
+        return false;
+    }
+    try {
+        var st = history.state;
+        if (!st || !st.top) {
+            history.replaceState({ base: 1 }, '');
+            history.pushState({ top: 1 }, '');
+        }
+    } catch (e) {}
+    window.addEventListener('popstate', function (e) {
+        var st = e.state;
+        if (st && st.top) return;            // вернулись на «верхнюю» запись — ничего не делаем
+        if (closeTop()) { try { history.pushState({ top: 1 }, ''); } catch (er) {} }
+        else { try { history.back(); } catch (er) {} }   // окон нет — обычный выход
     });
 })();
 </script>
