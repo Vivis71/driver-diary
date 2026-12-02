@@ -1,0 +1,9 @@
+/* sub.css — общая база подразделов (график, кошелёк, доход, пребывание, рапорт): сброс, тело, карточка, кнопка «назад». Цвета — из theme.css. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--font);font-size:14px;padding:12px;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;padding-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cap{color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.back{width:38px;height:38px;border-radius:10px;border:1px solid var(--bline);color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;background:var(--btn);flex-shrink:0}
+.smallbtn{border:1px solid var(--bline);background:var(--btn);color:var(--txt);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}

@@ -1,0 +1,25 @@
+/* theme.css — ЕДИНСТВЕННОЕ место, где живут цвета, градиенты и шрифт «Дневника водителя».
+   Подключается первым на всех страницах. Меняешь значение здесь — меняется везде. */
+:root{
+  /* поверхности */
+  --bg:#161a28; --card:#262b3d; --row:#262b3d; --inner:#1c2030;
+  --btn:#2f3550; --bline:#454d6b; --line:rgba(255,255,255,.09); --bar:#4f5a85;
+  /* текст */
+  --txt:#e9ecf4; --mut:#a3acc2; --dim:#7d86a0;
+  /* акценты */
+  --acc:#f5a524; --green:#3fbf8a; --red:#f0707a; --yellow:#fbbf24; --blue:#4aa3df; --vac:#8b7cf6;
+  /* календарь: работа / дома / отпуск (rgb-тройки — чтобы делать прозрачности) */
+  --work-rgb:224,164,62; --home-rgb:72,184,161; --vac-rgb:139,124,246;
+  --work:rgb(var(--work-rgb)); --home:rgb(var(--home-rgb));
+  /* «стекло» (используется в style.css) */
+  --bg0:#0c1022; --bg1:#10142a; --bg2:#1a2244;
+  --card-a:#2a3050; --card-b:#1f2540; --line-strong:rgba(255,255,255,.15);
+  --hi:inset 0 1px 0 rgba(255,255,255,.08); --drop:0 6px 14px rgba(0,0,0,.35);
+  --grad-card:linear-gradient(180deg,var(--card-a),var(--card-b));
+  --grad-btn:linear-gradient(180deg,#33395a,#272c47);
+  --grad-pri:linear-gradient(180deg,#ffb83d,#f08c00);
+  /* старые имена-синонимы */
+  --text:var(--txt); --muted:#b0b8cc; --amber:var(--acc); --violet:var(--vac);
+  /* шрифт */
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}

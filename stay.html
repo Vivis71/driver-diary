@@ -4,19 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Пребывание</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="sub.css">
 <style>
-:root{--bg:#161a28;--card:#262b3d;--line:#343a52;--txt:#e9ecf4;--mut:#a3acc2;--acc:#f5a524;--green:#3fbf8a;--red:#f0707a;--btn:#2f3550;--bline:#454d6b}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;padding:12px;display:flex;justify-content:center}
-.app{width:100%;max-width:480px;padding-bottom:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.cap{color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .mut{color:var(--mut);font-size:12px}
 .title{font-size:17px;font-weight:600}
-.back{width:38px;height:38px;border-radius:10px;border:1px solid #454d6b;color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;background:#2f3550;flex-shrink:0}
 .yr{background:var(--btn);border:1px solid var(--bline);color:var(--txt);border-radius:10px;padding:6px 8px;font-size:14px;font-weight:600;font-family:inherit}
-.yr option{background:#262b3d;color:#e9ecf4}
+.yr option{background:var(--card);color:var(--txt)}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .sbox{border:1px solid;border-radius:12px;padding:10px 4px;text-align:center}
 .sbox .n{font-size:30px;font-weight:800;line-height:1.1}
@@ -28,16 +22,15 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .tbtn{border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
 .tbtn.by{background:rgba(6,95,70,.4);border-color:rgba(63,191,138,.4);color:#7fd9b4}
 .tbtn.out{background:rgba(127,29,29,.4);border-color:rgba(240,112,122,.4);color:#f5a3aa}
-.smallbtn{border:1px solid var(--bline);background:var(--btn);color:var(--txt);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
 .vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px;font-size:13px}
-.x{width:30px;height:30px;border-radius:8px;border:1px solid #454d6b;background:transparent;color:#f0707a;font-size:14px;cursor:pointer;padding:0;flex-shrink:0}
-.mo{background:#1c2030;border:1px solid var(--line);border-radius:8px;padding:4px 3px}
+.x{width:30px;height:30px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:14px;cursor:pointer;padding:0;flex-shrink:0}
+.mo{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:4px 3px}
 .mt{font-size:11px;font-weight:600;color:var(--acc);text-align:center;margin-bottom:3px}
-.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:7px;color:#7d86a0;text-align:center;margin-bottom:1px}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:7px;color:var(--dim);text-align:center;margin-bottom:1px}
 .gd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
-.c{height:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#7d86a0;border:1px solid transparent}
-.cb{background:rgba(63,191,138,.18);color:#3fbf8a;font-weight:600}
-.co{background:rgba(240,112,122,.2);color:#f0707a;font-weight:600}
+.c{height:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--dim);border:1px solid transparent}
+.cb{background:rgba(63,191,138,.18);color:var(--green);font-weight:600}
+.co{background:rgba(240,112,122,.2);color:var(--red);font-weight:600}
 .vz{background:#e5484d !important;color:#fff !important;font-weight:700}
 .td{outline:1.5px solid var(--acc);outline-offset:-1px;color:var(--acc)}.co.td{color:var(--acc)}
 .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-bottom:8px}
@@ -46,27 +39,27 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .btn{flex:1;border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
 .btn.main{background:var(--acc);border-color:var(--acc);color:#1f1300}
 .btn.out{background:transparent;border-color:var(--acc);color:var(--acc)}
-.btn.plain{background:transparent;border-color:#454d6b;color:var(--txt)}
+.btn.plain{background:transparent;border-color:var(--bline);color:var(--txt)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:12px}
 .ov.show{display:flex}
-.dlg{background:#262b3d;border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;max-width:420px}
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;max-width:420px}
 .dlg h3{margin:0 0 6px;font-size:16px;font-weight:600}
 .dlg .note{color:var(--mut);font-size:12px;margin-bottom:10px;line-height:1.4}
 .lab{display:block;margin:8px 0 4px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
-input[type=date]{width:100%;background:#1c2030;border:1px solid #454d6b;border-radius:8px;color:var(--txt);padding:10px;font-size:16px;font-family:inherit;color-scheme:dark}
+input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline);border-radius:8px;color:var(--txt);padding:10px;font-size:16px;font-family:inherit;color-scheme:dark}
 .btns{display:flex;gap:8px;margin-top:12px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.sb{border:1.5px solid #454d6b;border-radius:10px;padding:10px 4px;text-align:center;font-size:13px;color:#c9cfdf;cursor:pointer}
+.sb{border:1.5px solid var(--bline);border-radius:10px;padding:10px 4px;text-align:center;font-size:13px;color:#c9cfdf;cursor:pointer}
 .sb.on.by{border-color:var(--green);background:rgba(63,191,138,.18);color:var(--green);font-weight:600}
 .sb.on.out{border-color:var(--red);background:rgba(240,112,122,.18);color:var(--red);font-weight:600}
-.dd{background:#1c2030;border:1px solid #454d6b;border-radius:10px;padding:10px;text-align:center;font-size:28px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;min-height:56px}
-.dd .ph{color:#454d6b}
+.dd{background:var(--inner);border:1px solid var(--bline);border-radius:10px;padding:10px;text-align:center;font-size:28px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;min-height:56px}
+.dd .ph{color:var(--bline)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.pad button{background:#2f3550;border:1px solid #454d6b;border-radius:10px;color:var(--txt);font-size:22px;font-weight:600;padding:11px 0;font-family:inherit;cursor:pointer}
+.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:10px;color:var(--txt);font-size:22px;font-weight:600;padding:11px 0;font-family:inherit;cursor:pointer}
 .pad button:active{background:#3b4658}
 .prev{min-height:34px;margin-top:8px;font-size:13px;line-height:1.4;text-align:center}
 .empty{text-align:center;padding:22px 10px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92%;background:#2f3550;color:#e9ecf4;border:1px solid #454d6b;padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92%;background:var(--btn);color:var(--txt);border:1px solid var(--bline);padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
 .hidden{display:none}
 </style>
 <link rel="stylesheet" href="style.css">
@@ -115,17 +108,12 @@ input[type=date]{width:100%;background:#1c2030;border:1px solid #454d6b;border-r
 <div class="ov" id="ov"><div class="dlg"><h3 id="dTitle"></h3><div id="dBody"></div><div class="btns" id="dBtns"></div></div></div>
 <div id="toast"></div>
 
+<script src="common.js"></script>
 <script>
-var $ = function(id){ return document.getElementById(id); };
-var DAY = 86400000;
 var MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var WDN = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 var IN = 'Въезд в РБ', OUT = 'Выезд из РБ';
 
-function pad(n){ return String(n).padStart(2,'0'); }
-function dn(s){ var p = s.split('-').map(Number); return Math.round(Date.UTC(p[0],p[1]-1,p[2]) / DAY); }
-function iso(n){ var d = new Date(n*DAY); return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()); }
-function wd(n){ return new Date(n*DAY).getUTCDay(); }
 function fmtY(s){ var p = s.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
 
 /* Сегодняшняя дата строго по Минску, независимо от часового пояса телефона */
@@ -135,25 +123,18 @@ function minskIso(){
   return p.year+'-'+p.month+'-'+p.day;
 }
 
-function toast(t, ms){
-  var e = $('toast'); e.textContent = t; e.style.opacity = 1;
-  clearTimeout(toast._t); toast._t = setTimeout(function(){ e.style.opacity = 0; }, ms || 3200);
-}
 
 /* ---------- хранилище: yearsData внутри профиля ---------- */
 var profiles = [], idx = 0, prof = null;
 function load(){
-  try { profiles = JSON.parse(localStorage.getItem('driver_profiles')) || []; } catch(e){ profiles = []; }
-  var i = parseInt(localStorage.getItem('active_profile_index'), 10);
-  idx = (i >= 0 && profiles[i]) ? i : 0;
-  prof = profiles[idx] || null;
+  var s = Store.load(); profiles = s.profiles; idx = s.idx; prof = s.prof;
   if (!prof) return false;
   if (!prof.yearsData || typeof prof.yearsData !== 'object') prof.yearsData = {};
   return true;
 }
 function save(){
   profiles[idx] = prof;
-  try { localStorage.setItem('driver_profiles', JSON.stringify(profiles)); } catch(e){ toast('⚠️ Не удалось сохранить'); }
+  Store.save(profiles);
 }
 function yd(y){
   if (!prof.yearsData[y]) prof.yearsData[y] = {january1:'', events:[]};
@@ -244,7 +225,7 @@ function flash(el){ el.classList.add('need'); setTimeout(function(){ el.classLis
 
 function openAdd(){
   var y = curYear(), act = '', digits = '';
-  var html = '<div class="seg" id="aSeg"><div class="pk by" data-v="'+IN+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+PK_IN+'</svg><span>Въезд в РБ</span></div><div class="pk out" data-v="'+OUT+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+PK_OUT+'</svg><span>Выезд из РБ</span></div></div>'
+  var html = '<div class="seg" id="aSeg"><div class="pk by" data-v="'+IN+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+PK_IN+'</svg><span>Въезд в РБ</span></div><div class="pk out" data-v="'+OUT+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+PK_OUT+'</svg><span>Выезд из РБ</span></div></div>'
     + '<label class="lab">Дата, год '+y+'</label><div class="dd" id="dd"></div>'
     + '<div class="pad" id="pad"></div><div class="prev" id="prev"></div>';
   openDlg('Добавить пересечение', '', html, [{text:'Добавить', cls:'main', fn:function(){

@@ -1,13 +1,5 @@
-/* Общий стиль «Дневника водителя»: стекло, мягкий объём, свечение только у главного. */
-:root{
-  --bg0:#0c1022; --bg1:#10142a; --bg2:#1a2244;
-  --card-a:#2a3050; --card-b:#1f2540; --inner:#1c2030;
-  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.15);
-  --text:#e9ecf4; --muted:#b0b8cc;
-  --amber:#f5a524; --green:#3fbf8a; --red:#f0707a; --violet:#8b7cf6; --blue:#4aa3df;
-  --hi:inset 0 1px 0 rgba(255,255,255,.08);
-  --drop:0 6px 14px rgba(0,0,0,.35);
-}
+/* style.css — «кожа»: стекло, мягкий объём, свечение только у главного. Только правила, без цветов-констант:
+   все цвета и градиенты берутся из theme.css (подключается раньше). */
 html{background:var(--bg0)}
 body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,var(--bg0) 100%) fixed !important;color:var(--text)}
 
@@ -16,14 +8,14 @@ body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,
 
 /* карточки: покрывают все блоки со старым цветом #262b3d */
 .cd,.bg-\[\#262b3d\]{
-  background:linear-gradient(180deg,var(--card-a),var(--card-b));
+  background:var(--grad-card);
   border-color:var(--line);
   box-shadow:var(--hi),var(--drop);
 }
 
 /* кнопки и плитки (старый цвет #2f3550) */
 .tile,.bg-\[\#2f3550\]{
-  background:linear-gradient(180deg,#33395a,#272c47);
+  background:var(--grad-btn);
   border-color:var(--line-strong);
   box-shadow:var(--hi);
 }
@@ -33,7 +25,7 @@ body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,
 
 /* главная кнопка: единственное место со свечением */
 .btn-pri,.bg-\[\#f5a524\]{
-  background:linear-gradient(180deg,#ffb83d,#f08c00);
+  background:var(--grad-pri);
   box-shadow:0 0 16px rgba(245,165,36,.4),inset 0 1px 0 rgba(255,255,255,.35);
 }
 .btn-pri:active,.bg-\[\#f5a524\]:active{filter:brightness(1.08)}
@@ -61,18 +53,18 @@ body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,
 
 /* ===== подразделы (График, Пребывание, Кошелёк, Рапорт): те же приёмы на их классах ===== */
 .card,.dlg{
-  background:linear-gradient(180deg,var(--card-a),var(--card-b)) !important;
+  background:var(--grad-card) !important;
   border-color:var(--line) !important;
   box-shadow:var(--hi),var(--drop);
 }
 .back,.icobtn,.smallbtn,.yr,.btn.plain,.edt,.gear{
-  background:linear-gradient(180deg,#33395a,#272c47) !important;
+  background:var(--grad-btn) !important;
   border-color:var(--line-strong) !important;
   box-shadow:var(--hi);
 }
 .btn.plain{background:rgba(255,255,255,.03) !important;box-shadow:none}
 .btn.main{
-  background:linear-gradient(180deg,#ffb83d,#f08c00) !important;
+  background:var(--grad-pri) !important;
   box-shadow:0 0 16px rgba(245,165,36,.4),inset 0 1px 0 rgba(255,255,255,.35);
 }
 .btn.out{background:rgba(245,165,36,.06) !important;border-color:rgba(245,165,36,.6) !important}
@@ -80,10 +72,10 @@ body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,
 .banner.pend{box-shadow:var(--hi),0 0 14px rgba(74,163,223,.18)}
 .bar{background:rgba(255,255,255,.08) !important}
 .ov{background:rgba(6,9,22,.72)}
-#toast{background:linear-gradient(180deg,#33395a,#272c47) !important;border-color:var(--line-strong) !important;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#toast{background:var(--grad-btn) !important;border-color:var(--line-strong) !important;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 
 /* ===== Кошелёк ===== */
-.pad button{background:linear-gradient(180deg,#33395a,#272c47) !important;border-color:var(--line-strong) !important;box-shadow:var(--hi)}
+.pad button{background:var(--grad-btn) !important;border-color:var(--line-strong) !important;box-shadow:var(--hi)}
 .pad button:active{filter:brightness(1.2)}
 .dd,.dt,.it,.msum,.mbar,.mrow .trk{background:rgba(12,16,34,.5) !important;border-color:var(--line-strong)}
 .msum{border:1px solid var(--line)}
@@ -108,14 +100,14 @@ body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,
 input[type=date]{background:rgba(12,16,34,.5) !important;border-color:var(--line-strong) !important}
 
 /* ===== Рапорт прицепа ===== */
-.k,.ibtn,.rbtn,.xbtn{background:linear-gradient(180deg,#33395a,#272c47) !important;border-color:var(--line-strong) !important;box-shadow:var(--hi)}
+.k,.ibtn,.rbtn,.xbtn{background:var(--grad-btn) !important;border-color:var(--line-strong) !important;box-shadow:var(--hi)}
 .ibtn{border-color:rgba(63,191,138,.6) !important;background:rgba(63,191,138,.1) !important;color:#3fbf8a !important}
 .rbtn{color:#f0707a !important;border-color:rgba(240,112,122,.45) !important;background:rgba(240,112,122,.08) !important}
 .rbtn:disabled{color:var(--mut) !important;border-color:var(--line) !important;background:transparent !important}
 .k:active{filter:brightness(1.2)}
 .disp,input.txt{background:rgba(12,16,34,.5) !important}
 .box{background:rgba(12,16,34,.5)}
-.chk.on .box{background:linear-gradient(180deg,#ffb83d,#f08c00) !important;box-shadow:0 0 10px rgba(245,165,36,.35)}
+.chk.on .box{background:var(--grad-pri) !important;box-shadow:0 0 10px rgba(245,165,36,.35)}
 .sb.green,.sb.yellow,.sb.red{background:rgba(12,16,34,.4)}
 .sb.green.on{background:linear-gradient(180deg,#58d4a0,#2fae7a) !important}
 .sb.yellow.on{background:linear-gradient(180deg,#fcd34d,#f0a90f) !important}
@@ -126,12 +118,12 @@ input[type=date]{background:rgba(12,16,34,.5) !important;border-color:var(--line
 /* ===== окна из shifts.js: журнал, правка времени, подтверждение ===== */
 #flowModal,#journalModal,#timeModal{background:rgba(6,9,22,.72) !important}
 #flowModal>div,#journalModal>div,#timeBody{
-  background:linear-gradient(180deg,var(--card-a),var(--card-b)) !important;
+  background:var(--grad-card) !important;
   border-color:var(--line) !important;box-shadow:var(--hi),var(--drop)}
 #flowModal [style*="background:#2f3550"],#journalModal [style*="background:#2f3550"],#timeModal [style*="background:#2f3550"]{
-  background:linear-gradient(180deg,#33395a,#272c47) !important;border-color:var(--line-strong) !important;box-shadow:var(--hi)}
+  background:var(--grad-btn) !important;border-color:var(--line-strong) !important;box-shadow:var(--hi)}
 #flowModal [style*="background:#f5a524"],#journalModal [style*="background:#f5a524"],#timeModal [style*="background:#f5a524"]{
-  background:linear-gradient(180deg,#ffb83d,#f08c00) !important;box-shadow:0 0 16px rgba(245,165,36,.4),inset 0 1px 0 rgba(255,255,255,.35)}
+  background:var(--grad-pri) !important;box-shadow:0 0 16px rgba(245,165,36,.4),inset 0 1px 0 rgba(255,255,255,.35)}
 #journalBody [style*="background:#262b3d"]{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)) !important;border-color:var(--line) !important}
 #timeModal [style*="background:#1c2030"]{background:rgba(12,16,34,.5) !important}
 #flowModal [style*="solid #454d6b"],#journalModal [style*="solid #454d6b"],#timeModal [style*="solid #454d6b"]{border-color:var(--line-strong) !important}

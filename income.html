@@ -4,13 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Доходы</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="sub.css">
 <style>
-:root{--bg:#161a28;--card:#262b3d;--line:#343a52;--txt:#e9ecf4;--mut:#a3acc2;--acc:#f5a524;--green:#3fbf8a;--red:#f0707a;--btn:#2f3550;--bline:#454d6b}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;padding:12px;display:flex;justify-content:center}
-.app{width:100%;max-width:480px;padding-bottom:24px}
+body{font-size:15px}
+.app{padding-bottom:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mut{color:var(--mut);font-size:13px}
 .title{font-size:19px;font-weight:600}
 .ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--bline);background:var(--btn);color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0}
@@ -34,7 +33,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .m.one + .m{border-top:0}
 .m.one .mn{color:var(--acc);font-size:14.5px}
 .m.one .mn i{color:#c99a4a}
-.sub{margin:8px 0 2px;background:#1c2030;border-radius:12px;padding:2px 12px}
+.sub{margin:8px 0 2px;background:var(--inner);border-radius:12px;padding:2px 12px}
 .sr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .sr:first-child{border-top:0}
 .x{width:34px;height:34px;border-radius:10px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:15px;cursor:pointer;padding:0;flex-shrink:0}
@@ -52,7 +51,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .dlg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:440px;max-height:94vh;overflow-y:auto}
 .dlg h3{margin:0 0 6px;font-size:17px;font-weight:600;text-align:center}
 .btns{display:flex;gap:8px;margin-top:12px}
-.big{text-align:center;font-size:48px;font-weight:700;line-height:1.15;padding:10px 14px;margin:4px 0 6px;background:#1c2030;border:1.5px solid var(--bline);border-radius:18px;font-variant-numeric:tabular-nums}
+.big{text-align:center;font-size:48px;font-weight:700;line-height:1.15;padding:10px 14px;margin:4px 0 6px;background:var(--inner);border:1.5px solid var(--bline);border-radius:18px;font-variant-numeric:tabular-nums}
 .big small{font-size:26px;color:var(--mut);font-weight:500;margin-left:8px}
 .big .ph{color:#4a5272}
 .flds{display:block;margin:2px 0 8px;border-top:1px solid var(--line)}
@@ -66,7 +65,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 .pad button{background:var(--btn);border:1px solid var(--bline);border-radius:16px;color:var(--txt);font-size:30px;font-weight:500;height:56px;padding:0;font-family:inherit;cursor:pointer}
 .pad button:active{background:#3a4262}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.it{display:flex;align-items:center;gap:8px;background:#1c2030;border:1px solid var(--line);border-radius:12px;padding:0 10px;height:46px;font-size:16px;min-width:0;white-space:nowrap;cursor:pointer;color:var(--txt)}
+.it{display:flex;align-items:center;gap:8px;background:var(--inner);border:1px solid var(--line);border-radius:12px;padding:0 10px;height:46px;font-size:16px;min-width:0;white-space:nowrap;cursor:pointer;color:var(--txt)}
 .bx{width:19px;height:19px;border-radius:5px;border:1.5px solid #6a7396;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .it.on{border-color:var(--acc);background:rgba(245,165,36,.1)}
 .it.on .bx{background:var(--acc);border-color:var(--acc);color:#2a1c00}
@@ -104,31 +103,25 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple
 <div class="ov" id="ov"><div class="dlg"><h3 id="dTitle"></h3><div id="dBody"></div><div class="btns" id="dBtns"></div></div></div>
 <div id="toast"></div>
 
+<script src="common.js"></script>
 <script>
-var $ = function(id){ return document.getElementById(id); };
 var CURS = [{c:'EUR', s:'€', l:'EUR'}, {c:'PLN', s:'zł', l:'zł'}, {c:'BYN', s:'Br', l:'BYN'}];
 var MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>';
 var EYE_ON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/><path d="M22 12c-2.667 4.667-6 7-10 7s-7.333-2.333-10-7c2.667-4.667 6-7 10-7s7.333 2.333 10 7"/></svg>';
 var EYE_OFF = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1-4.681 1.327c-3.6 0-6.6-2-9-6c1.272-2.12 2.712-3.678 4.32-4.674m2.86-1.146a9.055 9.055 0 0 1 1.82-.18c3.6 0 6.6 2 9 6c-.666 1.11-1.379 2.067-2.138 2.87"/><path d="M3 3l18 18"/></svg>';
 
-function pad2(n){ return String(n).padStart(2,'0'); }
-function todayIso(){ var t = new Date(); return t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate()); }
+var pad2 = pad;
 function fmtDate(s){ var p = s.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
 function sym(c){ for (var i = 0; i < CURS.length; i++) if (CURS[i].c === c) return CURS[i].s; return c; }
 function lab(c){ for (var i = 0; i < CURS.length; i++) if (CURS[i].c === c) return CURS[i].l; return c; }
 function whole(cents){ return Math.round(cents/100).toLocaleString('ru-RU'); }
-function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function toast(t, ms){ var e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(function(){ e.style.opacity = 0; }, ms || 2800); }
 function mKeyOf(date, back){ var y = +date.slice(0,4), m = +date.slice(5,7) - 1 - back; while (m < 0){ m += 12; y--; } return y + '-' + pad2(m + 1); }
 
 /* ---------- хранилище: профиль, как и в кошельке ---------- */
 var profiles = [], idx = 0, prof = null, W = null;
 function load(){
-  try { profiles = JSON.parse(localStorage.getItem('driver_profiles')) || []; } catch(e){ profiles = []; }
-  var i = parseInt(localStorage.getItem('active_profile_index'), 10);
-  idx = (i >= 0 && profiles[i]) ? i : 0;
-  prof = profiles[idx] || null;
+  var s = Store.load(); profiles = s.profiles; idx = s.idx; prof = s.prof;
   if (!prof) return false;
   if (!prof.wallet || typeof prof.wallet !== 'object') prof.wallet = {};
   if (!Array.isArray(prof.wallet.income)) prof.wallet.income = [];
@@ -137,7 +130,7 @@ function load(){
 }
 function save(){
   profiles[idx] = prof;
-  try { localStorage.setItem('driver_profiles', JSON.stringify(profiles)); } catch(e){ toast('⚠️ Не удалось сохранить'); }
+  Store.save(profiles);
 }
 function opts(){
   var o = W.inc || {};
@@ -153,15 +146,6 @@ function H(s){ return hide ? String(s).replace(/\d/g, '*') : s; }
 var RK = 'wallet_rates_v1', rates = {};
 try { rates = JSON.parse(localStorage.getItem(RK)) || {}; } catch(e){ rates = {}; }
 function saveRates(){ try { localStorage.setItem(RK, JSON.stringify(rates)); } catch(e){} }
-function addDays(iso, n){ var t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); }
-function fetchJson(url){
-  return new Promise(function(res, rej){
-    var done = false, ctl = window.AbortController ? new AbortController() : null;
-    var tm = setTimeout(function(){ if (ctl) ctl.abort(); if (!done){ done = true; rej(new Error('timeout')); } }, 7000);
-    fetch(url, ctl ? {signal: ctl.signal} : {}).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .then(function(j){ clearTimeout(tm); if (!done){ done = true; res(j); } }, function(e){ clearTimeout(tm); if (!done){ done = true; rej(e); } });
-  });
-}
 function netRate(cur, d){
   if (cur === 'PLN') return fetchJson('https://api.nbp.pl/api/exchangerates/rates/a/eur/' + addDays(d, -10) + '/' + d + '/?format=json').then(function(j){
     var a = j.rates || []; if (!a.length) throw new Error('empty');
