@@ -1449,7 +1449,7 @@ button:not(:disabled), [role="button"] { cursor: pointer; }
                 <div class="staytab" onclick="goSub('stay.html')" role="button">
                     <div class="c">
                         <div style="font-size:11px;color:#a3acc2;">В РБ</div>
-                        <div style="font-size:30px;font-weight:700;color:#3fbf8a;line-height:1.1;" id="mainDaysBY">—</div>
+                        <div style="font-size:30px;font-weight:700;color:var(--in);line-height:1.1;" id="mainDaysBY">—</div>
                     </div>
                     <div class="sep"></div>
                     <div class="c" id="outBox">
@@ -2028,7 +2028,7 @@ button:not(:disabled), [role="button"] { cursor: pointer; }
             const outEl = document.getElementById('mainDaysOut');
             const dayWord = ' <span style="font-size:14px;">дн.</span>';
             const paintOut = (zero) => {
-                outEl.style.color = zero ? '#a3acc2' : '#f0707a';
+                outEl.style.color = zero ? '#a3acc2' : 'var(--out)';
             };
             if (!stJan1(parseInt(cy, 10))) {
                 byEl.innerHTML = "—";

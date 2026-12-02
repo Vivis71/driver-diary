@@ -15,13 +15,13 @@
 .sbox{border:1px solid;border-radius:12px;padding:10px 4px;text-align:center}
 .sbox .n{font-size:30px;font-weight:800;line-height:1.1}
 .sbox .n small{font-size:14px;font-weight:700}
-.sbox.by{border-color:rgba(63,191,138,.35);background:rgba(63,191,138,.08)}.sbox.by .n{color:var(--green)}
-.sbox.out{border-color:rgba(240,112,122,.35);background:rgba(240,112,122,.08)}.sbox.out .n{color:var(--red)}
+.sbox.by{border-color:rgba(var(--in-rgb),.35);background:rgba(var(--in-rgb),.08)}.sbox.by .n{color:var(--in)}
+.sbox.out{border-color:rgba(var(--out-rgb),.35);background:rgba(var(--out-rgb),.08)}.sbox.out .n{color:var(--out)}
 .sbox.out.zero{border-color:var(--bline);background:var(--btn)}.sbox.out.zero .n{color:var(--mut)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .tbtn{border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
-.tbtn.by{background:rgba(6,95,70,.4);border-color:rgba(63,191,138,.4);color:#7fd9b4}
-.tbtn.out{background:rgba(127,29,29,.4);border-color:rgba(240,112,122,.4);color:#f5a3aa}
+.tbtn.by{background:rgba(var(--in-dk-rgb),.4);border-color:rgba(var(--in-rgb),.4);color:rgb(var(--in-rgb))}
+.tbtn.out{background:rgba(var(--out-dk-rgb),.4);border-color:rgba(var(--out-rgb),.4);color:rgb(var(--out-rgb))}
 .vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px;font-size:13px}
 .x{width:30px;height:30px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:14px;cursor:pointer;padding:0;flex-shrink:0}
 .mo{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:4px 3px}
@@ -29,13 +29,13 @@
 .wd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:7px;color:var(--dim);text-align:center;margin-bottom:1px}
 .gd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
 .c{height:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--dim);border:1px solid transparent}
-.cb{background:rgba(63,191,138,.18);color:var(--green);font-weight:600}
-.co{background:rgba(240,112,122,.2);color:var(--red);font-weight:600}
+.cb{background:rgba(var(--in-rgb),.18);color:var(--in);font-weight:600}
+.co{background:rgba(var(--out-rgb),.2);color:var(--out);font-weight:600}
 .vz{background:#e5484d !important;color:#fff !important;font-weight:700}
 .td{outline:1.5px solid var(--acc);outline-offset:-1px;color:var(--acc)}.co.td{color:var(--acc)}
 .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-bottom:8px}
 .lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.l1::before{background:rgba(63,191,138,.4)}.l2::before{background:rgba(240,112,122,.45)}.l3::before{box-shadow:inset 0 0 0 1.5px var(--acc)}.l4::before{background:#e5484d}
+.l1::before{background:rgba(var(--in-rgb),.4)}.l2::before{background:rgba(var(--out-rgb),.45)}.l3::before{box-shadow:inset 0 0 0 1.5px var(--acc)}.l4::before{background:#e5484d}
 .btn{flex:1;border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
 .btn.main{background:var(--acc);border-color:var(--acc);color:#1f1300}
 .btn.out{background:transparent;border-color:var(--acc);color:var(--acc)}
@@ -50,8 +50,8 @@ input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline
 .btns{display:flex;gap:8px;margin-top:12px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sb{border:1.5px solid var(--bline);border-radius:10px;padding:10px 4px;text-align:center;font-size:13px;color:#c9cfdf;cursor:pointer}
-.sb.on.by{border-color:var(--green);background:rgba(63,191,138,.18);color:var(--green);font-weight:600}
-.sb.on.out{border-color:var(--red);background:rgba(240,112,122,.18);color:var(--red);font-weight:600}
+.sb.on.by{border-color:var(--in);background:rgba(var(--in-rgb),.18);color:var(--in);font-weight:600}
+.sb.on.out{border-color:var(--out);background:rgba(var(--out-rgb),.18);color:var(--out);font-weight:600}
 .dd{background:var(--inner);border:1px solid var(--bline);border-radius:10px;padding:10px;text-align:center;font-size:28px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;min-height:56px}
 .dd .ph{color:var(--bline)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
@@ -261,7 +261,7 @@ function openAdd(){
       var m = parseInt(digits.slice(2,4),10);
       pv.innerHTML = '<span style="color:var(--red)">' + ((m < 1 || m > 12) ? 'Месяц должен быть 01–12' : 'В этом месяце нет такого дня') + '</span>';
     } else if (d && act){
-      pv.innerHTML = 'Добавить: <b style="color:' + (act === IN ? 'var(--green)' : 'var(--red)') + '">' + act + '</b> ' + fmtY(d);
+      pv.innerHTML = 'Добавить: <b style="color:' + (act === IN ? 'var(--in)' : 'var(--out)') + '">' + act + '</b> ' + fmtY(d);
     } else if (d){
       pv.innerHTML = '<span class="mut">Дата: ' + fmtY(d) + '. Выберите въезд или выезд</span>';
     } else pv.innerHTML = '';
@@ -298,7 +298,7 @@ function openEvList(){
   var box = $('evBox');
   evs.forEach(function(e, i){
     var r = document.createElement('div'); r.className = 'vrow'; if (i === 0){ r.style.borderTop = '0'; r.style.marginTop = '0'; }
-    var col = e.action === IN ? 'var(--green)' : 'var(--red)';
+    var col = e.action === IN ? 'var(--in)' : 'var(--out)';
     r.innerHTML = '<span>'+fmtY(e.date)+' <b style="color:'+col+'">'+e.action+'</b></span><button class="x" aria-label="Удалить">✕</button>';
     r.querySelector('.x').onclick = function(){
       askConfirm('Удалить запись?', function(){
@@ -330,7 +330,7 @@ function render(){
   $('nOut').parentNode.classList.toggle('zero', !t.known || t.out === 0);
   var j = jan1(y);
   $('jan1').textContent = j.s ? (j.s === 'BY' ? 'В РБ' : 'Вне РБ') + (j.auto ? ' (из прошлого года)' : '') : 'не указан';
-  $('jan1').style.color = j.s === 'BY' ? 'var(--green)' : j.s === 'OUT' ? 'var(--red)' : 'var(--mut)';
+  $('jan1').style.color = j.s === 'BY' ? 'var(--in)' : j.s === 'OUT' ? 'var(--out)' : 'var(--mut)';
   $('evCnt').textContent = '· ' + sortedEvents(y).length;
 
   var host = $('cal'); host.innerHTML = '';
