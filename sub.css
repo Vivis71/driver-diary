@@ -10,3 +10,9 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--font);font
 .pad{--pad-h:56px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .pad button{background:var(--btn);border:1px solid var(--bline);border-radius:14px;color:var(--txt);font-size:28px;font-weight:500;height:var(--pad-h);padding:0;font-family:inherit;cursor:pointer}
 .pad button:active{background:#3a4262}
+/* кнопки диалогов: единый вид (глянец и свечение главной кнопки добавляет style.css) */
+.btns{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;border-radius:12px;padding:13px 4px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;border:1.5px solid}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#1f1300}
+.btn.out{background:transparent;border-color:var(--acc);color:var(--acc)}
+.btn.plain{background:transparent;border-color:var(--bline);color:var(--txt)}
