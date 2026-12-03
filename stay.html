@@ -54,13 +54,11 @@ input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline
 .sb.on.out{border-color:var(--out);background:rgba(var(--out-rgb),.18);color:var(--out);font-weight:600}
 .dd{background:var(--inner);border:1px solid var(--bline);border-radius:10px;padding:10px;text-align:center;font-size:28px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;min-height:56px}
 .dd .ph{color:var(--bline)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:10px;color:var(--txt);font-size:22px;font-weight:600;padding:11px 0;font-family:inherit;cursor:pointer}
-.pad button:active{background:#3b4658}
 .prev{min-height:34px;margin-top:8px;font-size:13px;line-height:1.4;text-align:center}
 .empty{text-align:center;padding:22px 10px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:92%;background:var(--btn);color:var(--txt);border:1px solid var(--bline);padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
 .hidden{display:none}
+.pad{--pad-h:52px}
 </style>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -266,17 +264,7 @@ function openAdd(){
       pv.innerHTML = '<span class="mut">Дата: ' + fmtY(d) + '. Выберите въезд или выезд</span>';
     } else pv.innerHTML = '';
   }
-  var pad_ = $('pad');
-  ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(function(k){
-    var b = document.createElement('button'); b.textContent = k; b.type = 'button';
-    b.onclick = function(){
-      if (k === 'C') digits = '';
-      else if (k === '⌫') digits = digits.slice(0,-1);
-      else if (digits.length < 4) digits += k;
-      upd();
-    };
-    pad_.appendChild(b);
-  });
+  NumPad($('pad'), {left:'C', onDigit:function(k){ if (digits.length < 4){ digits += k; upd(); } }, onBack:function(){ digits = digits.slice(0,-1); upd(); }, onLeft:function(){ digits = ''; upd(); }});
   var addBtn = $('dBtns').children[0];
   [].forEach.call(document.querySelectorAll('#aSeg .pk'), function(b){
     b.onclick = function(){

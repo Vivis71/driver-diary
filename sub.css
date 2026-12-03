@@ -7,3 +7,6 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--font);font
 .cap{color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .back{width:38px;height:38px;border-radius:10px;border:1px solid var(--bline);color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;background:var(--btn);flex-shrink:0}
 .smallbtn{border:1px solid var(--bline);background:var(--btn);color:var(--txt);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+.pad{--pad-h:56px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.pad button{background:var(--btn);border:1px solid var(--bline);border-radius:14px;color:var(--txt);font-size:28px;font-weight:500;height:var(--pad-h);padding:0;font-family:inherit;cursor:pointer}
+.pad button:active{background:#3a4262}

@@ -39,3 +39,29 @@ var Store = {
     try { localStorage.setItem('driver_profiles', JSON.stringify(profiles)); } catch(e){ toast('⚠️ Не удалось сохранить'); }
   }
 };
+
+/* цифровая клавиатура: 1-9, слева внизу «,» (суммы) или «C» (сброс), 0, справа ⌫.
+   NumPad(el, {left:',' | 'C', onDigit(d), onBack(), onLeft()}) */
+function NumPad(el, o){
+  el.innerHTML = '';
+  ['1','2','3','4','5','6','7','8','9', o.left, '0', '⌫'].forEach(function(k){
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = k;
+    if (k === '⌫') b.setAttribute('aria-label', 'Стереть');
+    b.onclick = function(){
+      if (k === '⌫') o.onBack();
+      else if (k === o.left) o.onLeft();
+      else o.onDigit(k);
+    };
+    el.appendChild(b);
+  });
+}
+/* ввод суммы: до 7 цифр целой части и 2 знаков после точки; возвращает новую строку */
+function amtKey(amt, key){
+  if (key === '⌫') return amt.slice(0, -1);
+  if (key === ','){ return amt.indexOf('.') < 0 ? (amt || '0') + '.' : amt; }
+  var dot = amt.indexOf('.');
+  if (dot >= 0 && amt.length - dot > 2) return amt;
+  if (dot < 0 && amt.length >= 7) return amt;
+  return amt === '0' ? key : amt + key;
+}
