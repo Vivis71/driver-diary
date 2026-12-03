@@ -143,31 +143,45 @@ const JWD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const jHM = ms => { const m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + jPad(m % 60); };
 const jD = ms => jPad(new Date(ms).getDate()) + '.' + jPad(new Date(ms).getMonth() + 1);
 const jT = ms => jPad(new Date(ms).getHours()) + ':' + jPad(new Date(ms).getMinutes());
+// ночной период (по Варшаве) — 00:00–04:00; смена «цепляет» его, если хоть минута попадает в окно
+const J_NIGHT_H = 4;
+function jNight(a, b) {
+    if (a === null) return false;
+    const end = b !== null ? b : nowW();
+    if (end <= a) return false;
+    const d = new Date(a); d.setHours(0, 0, 0, 0);
+    for (let t = d.getTime(); t < end; ) {
+        if (a < t + J_NIGHT_H * 3600000 && end > t) return true;
+        const n = new Date(t); t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime();
+    }
+    return false;
+}
+const J_MOON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1px;"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 function jShiftRow(wi, si, w, isCurWeek) {
     const s = w.shifts[si];
     const a = parseDT(s.start), b = parseDT(s.end);
     const lastShift = si === w.shifts.length - 1;
-    let tail = '';
-    if (b !== null && a !== null) tail = jHM(b - a);
-    else if (isCurWeek && lastShift) tail = 'идёт';
+    const now = nowW();
+    const work = (b !== null && a !== null) ? jHM(b - a) : (isCurWeek && lastShift ? 'идёт' : '');
     const day = a !== null ? JWD[new Date(a).getDay()] + ' ' + jD(a) : '';
-    let when = a !== null ? jT(a) : '?';
-    when += ' → ' + (b !== null ? ((a !== null && jD(b) !== jD(a) ? jD(b) + ' ' : '') + jT(b)) : '<span style="color:#fbbf24;">—</span>');
-    let rest = '';
+    const times = (a !== null ? jT(a) : '?') + ' → ' + (b !== null ? ((a !== null && jD(b) !== jD(a) ? jD(b) + ' ' : '') + jT(b)) : '<span style="color:var(--yellow);">—</span>');
+    let rest = '', restOn = false;
     const nx = w.shifts[si + 1];
-    if (nx && b !== null) { const na = parseDT(nx.start); if (na !== null && na > b) rest = `<div style="padding:3px 2px 3px 28px;font-size:12px;color:#3fbf8a;">отдых ${jHM(na - b)}</div>`; }
-    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid #343a52;font-size:14px;">
-        <span style="width:18px;color:#7d86a0;font-size:12px;">${si + 1}</span>
-        <span style="flex:1;color:#e9ecf4;"><span style="color:#a3acc2;font-size:12px;margin-right:6px;">${day}</span>${when}</span>
-        <span style="color:#f5a524;font-size:13px;font-weight:600;min-width:40px;text-align:right;">${tail}</span>
-        <button onclick="editShift(${wi},${si})" aria-label="Изменить" style="width:28px;height:28px;border-radius:8px;border:1px solid #454d6b;background:transparent;color:#a3acc2;font-size:13px;">&#9998;</button>
-    </div>${rest}`;
+    if (b !== null && nx) { const na = parseDT(nx.start); if (na !== null && na > b) rest = jHM(na - b); }
+    else if (b !== null && lastShift && isCurWeek && now > b) { rest = jHM(now - b); restOn = true; }
+    const moon = jNight(a, b) ? `<span title="Смена затронула ночь 00–04" style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
+    return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line-solid);">
+        <div style="min-width:0;"><div style="font-size:14px;color:var(--txt);white-space:nowrap;">${times}${moon}</div><div style="font-size:11px;color:var(--mut);margin-top:1px;">${si + 1} · ${day}</div></div>
+        <span style="color:var(--acc);font-size:13px;font-weight:600;text-align:right;">${work}</span>
+        <span style="color:var(--in);font-size:13px;font-weight:600;text-align:right;${restOn ? 'opacity:.55;' : ''}">${rest}</span>
+        <button onclick="editShift(${wi},${si})" aria-label="Изменить" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>
+    </div>`;
 }
 function renderJournal() {
     const weeks = userProfile.weeks;
     const box = document.getElementById('journalBody');
     if (!weeks.length) {
-        box.innerHTML = '<div style="color:#a3acc2;font-size:13px;padding:14px 4px;text-align:center;">Записей пока нет. Нажмите «Начало недели».</div>';
+        box.innerHTML = '<div style="color:var(--mut);font-size:13px;padding:14px 4px;text-align:center;">Записей пока нет. Нажмите «Начало недели».</div>';
         return;
     }
     const ci = weeks.length - 1;
@@ -175,16 +189,20 @@ function renderJournal() {
     for (let wi = 0; wi <= ci; wi++) {
         const w = weeks[wi], isCur = wi === ci;
         let total = 0;
-        w.shifts.forEach(s => { const a = parseDT(s.start), b = parseDT(s.end); if (a !== null && b !== null && b > a) total += (b - a); });
+        w.shifts.forEach(s => {
+            const a = parseDT(s.start), b = parseDT(s.end);
+            if (a !== null && b !== null && b > a) total += (b - a);
+        });
         const endTxt = w.end ? noYearStr(w.end).split(' ')[0] : '';
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
-        h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#262b3d;border:1px solid #343a52;border-radius:10px;margin-top:6px;font-size:13px;color:${isCur ? '#f5a524' : '#e9ecf4'};">
+        h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line-solid);border-radius:10px;margin-top:6px;font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="font-weight:600;">${noYearStr(w.start).split(' ')[0]}${endTxt ? ' → ' + endTxt : ' →'}</span>
-            <span style="color:#a3acc2;font-size:12px;">${w.shifts.length} смен · ${jHM(total)} ч ${open ? '&#8964;' : '&#8250;'}</span></div>`;
+            <span style="color:var(--mut);font-size:12px;white-space:nowrap;">${w.shifts.length} смен · ${jHM(total)} ч ${open ? '&#8964;' : '&#8250;'}</span></div>`;
         if (open) {
             h += `<div style="padding:0 4px 4px;">`;
-            h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;font-size:12px;color:#a3acc2;"><span>Начало недели: ${noYearStr(w.start)}</span><button onclick="editWeek(${wi})" aria-label="Изменить неделю" style="width:28px;height:28px;border-radius:8px;border:1px solid #454d6b;background:transparent;color:#a3acc2;font-size:13px;">&#9998;</button></div>`;
-            if (!w.shifts.length) h += '<div style="color:#a3acc2;font-size:13px;padding:8px 4px;">Смен пока нет</div>';
+            h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;font-size:12px;color:var(--mut);"><span>Начало недели: ${noYearStr(w.start)}</span><button onclick="editWeek(${wi})" aria-label="Изменить неделю" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button></div>`;
+            if (!w.shifts.length) h += '<div style="color:var(--mut);font-size:13px;padding:8px 4px;">Смен пока нет</div>';
+            else h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);"><span></span><span style="text-align:right;">смена</span><span style="text-align:right;">отдых</span><span></span></div>`;
             w.shifts.forEach((s, si) => { h += jShiftRow(wi, si, w, isCur); });
             h += '</div>';
         }
@@ -349,7 +367,7 @@ function renderShiftInfo() {
     <!-- Журнал недель и смен -->
     <div id="journalModal" onclick="if(event.target===this)closeJournal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center;padding:12px;z-index:60;">
         <div style="background:#262b3d;border:1px solid #343a52;border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;">
-            <div style="font-size:17px;font-weight:600;margin-bottom:10px;">Журнал</div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;"><span style="font-size:17px;font-weight:600;">Журнал</span></div>
             <div id="journalBody" style="overflow-y:auto;"></div>
             <button onclick="closeJournal()" style="margin-top:12px;border:1.5px solid #454d6b;background:transparent;color:#e9ecf4;border-radius:12px;padding:12px;font-size:14px;font-weight:600;">Закрыть</button>
         </div>
