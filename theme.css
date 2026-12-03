@@ -3,7 +3,7 @@
 :root{
   /* поверхности */
   --bg:#161a28; --card:#262b3d; --row:#262b3d; --inner:#1c2030;
-  --btn:#2f3550; --bline:#454d6b; --line:rgba(255,255,255,.09); --bar:#4f5a85;
+  --btn:#2f3550; --bline:#454d6b; --line:rgba(255,255,255,.09); --line-solid:#343a52; --bar:#4f5a85;
   /* текст */
   --txt:#e9ecf4; --mut:#a3acc2; --dim:#7d86a0;
   /* акценты */
