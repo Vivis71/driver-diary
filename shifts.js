@@ -61,6 +61,35 @@ function weekExpired(w, nowMs) {
     const s = w ? parseDT(w.start) : null;
     return s !== null && (nowMs - s) > WEEK_MS;
 }
+// Неделя не заканчивается по часам: её закрывает только новая неделя или конец каденции (по графику).
+// 144 ч от начала недели — лишь ориентир (срок начала недельного отдыха), он ничего не блокирует.
+function weekPast144(w, nowMs) { return weekExpired(w, nowMs); }
+// Рабочий блок графика, к которому относится неделя w (по дате её начала). null — график не задан.
+function weekBlock(w) {
+    try {
+        if (!w || typeof window.planTimeline !== 'function' || !userProfile || !userProfile.schedule) return null;
+        const p = String(w.start).split(' ')[0].split('.');
+        if (p.length < 3) return null;
+        const ws = Math.round(Date.UTC(+p[2], +p[1] - 1, +p[0]) / 86400000);
+        const tl = window.planTimeline(userProfile.schedule, userProfile.day || 'Суббота');
+        if (!tl || tl.empty) return null;
+        const blk = tl.blocks.filter(b => b.t === 'w' && b.e >= ws).sort((x, y) => x.s - y.s)[0];
+        return blk ? { blk: blk, T: tl.T } : null;
+    } catch (e) { return null; }
+}
+// Закончилась ли каденция, в которой началась неделя w. null — график не задан.
+function weekClosedByCadence(w) {
+    const r = weekBlock(w);
+    if (!r) return null;
+    const last = w.shifts[w.shifts.length - 1];
+    if (last && !last.end) return false;          // смена ещё идёт — неделя не закрыта
+    return r.T > r.blk.e;
+}
+// Начались ли недели a и b в одной каденции (между ними не было дома). Без графика считаем, что да.
+function sameCadence(a, b) {
+    const x = weekBlock(a), y = weekBlock(b);
+    return !x || !y || x.blk.s === y.blk.s;
+}
 function durStr(a, b) {
     const mins = Math.max(0, Math.round((b - a) / 60000));
     return `${Math.floor(mins / 60)}:${jPad(mins % 60)}`;
@@ -109,8 +138,8 @@ function doStartShift() {
 function startShiftAction() {
     const cur = curWeek();
     if (!cur) { startWeekNow(); return; }
-    if (weekExpired(cur, nowW())) {
-        flowConfirm('Начать новую неделю?', `С начала недели (${noYearStr(cur.start)}) прошло больше 144 часов. Неделя начнётся сейчас вместе со сменой.`, 'Начать', startWeekNow);
+    if (weekClosedByCadence(cur) === true) {
+        flowConfirm('Начать новую неделю?', `Каденция, в которой началась неделя (${noYearStr(cur.start)}), закончилась по графику. Неделя начнётся сейчас вместе со сменой.`, 'Начать', startWeekNow);
         return;
     }
     const last = cur.shifts[cur.shifts.length - 1];
@@ -168,7 +197,23 @@ function jShiftRow(wi, si, w, isCurWeek) {
     let rest = '', restOn = false;
     const nx = w.shifts[si + 1];
     if (b !== null && nx) { const na = parseDT(nx.start); if (na !== null && na > b) rest = jHM(na - b); }
-    else if (b !== null && lastShift && isCurWeek && now > b) { rest = jHM(now - b); restOn = true; }
+    else if (b !== null && lastShift) {
+        const nw = userProfile.weeks[wi + 1];
+        const na = nw ? parseDT(nw.start) : null;
+        if (nw && na !== null && sameCadence(w, nw)) {
+            // отдых после последней смены — до начала следующей недели
+            if (na > b) rest = jHM(na - b);
+        } else {
+            // последняя смена каденции: пауза идёт до конца дня съезда (00:00 следующих суток), дальше уже дом
+            const r = weekBlock(w);
+            if (r) {
+                const d = new Date(r.blk.e * 86400000);
+                const endMs = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1).getTime();
+                if (r.T > r.blk.e) { if (endMs > b) rest = jHM(endMs - b); }
+                else if (isCurWeek && !nw && now > b) { rest = jHM(now - b); restOn = true; }
+            } else if (isCurWeek && !nw && now > b) { rest = jHM(now - b); restOn = true; }
+        }
+    }
     const moon = jNight(a, b) ? `<span title="Смена затронула ночь 00–04" style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line-solid);">
         <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${moon}</div></div>
@@ -193,7 +238,7 @@ function renderJournal() {
             const a = parseDT(s.start), b = parseDT(s.end);
             if (a !== null && b !== null && b > a) total += (b - a);
         });
-        const endTxt = w.end ? noYearStr(w.end).split(' ')[0] : '';
+        const endTxt = w.end ? noYearStr(w.end).split(' ')[0] : (isCur && weekClosedByCadence(w) === true ? noYearStr(fmtDT(weekLastClosedEnd(w))).split(' ')[0] : '');
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line-solid);border-radius:10px;margin-top:6px;font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="font-weight:600;">${noYearStr(w.start).split(' ')[0]}${endTxt ? ' → ' + endTxt : ' →'}</span>
@@ -327,10 +372,16 @@ function renderShiftInfo() {
         let endDate = new Date(dParts[2], dParts[1] - 1, dParts[0], tParts[0], tParts[1]);
         endDate.setTime(endDate.getTime() + (144 * 60 * 60 * 1000));
         const endStr = `${String(endDate.getDate()).padStart(2, '0')}.${String(endDate.getMonth() + 1).padStart(2, '0')}.${endDate.getFullYear()} ${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}`;
-        const expired = weekExpired(curWeek(), nowW());
-        weekInfo.innerHTML = expired
-            ? `<span style="color:#fbbf24;">Неделя: ${noYear(userProfile.weekStart)} → ${noYear(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:#fbbf24;padding-bottom:5px;">Прошло 144 ч, начните новую неделю</span>`
-            : `Неделя: <span style="color:#e9ecf4;">${noYear(userProfile.weekStart)}</span> → <span style="color:#fbbf24;">${noYear(endStr)}</span>`;
+        const cw = curWeek();
+        const closed = weekClosedByCadence(cw) === true;
+        if (closed) {
+            const le = fmtDT(weekLastClosedEnd(cw));
+            weekInfo.innerHTML = `<span style="color:var(--mut);">Неделя: ${noYear(userProfile.weekStart)} → ${noYear(le)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Каденция закончилась, неделя завершена</span>`;
+        } else if (weekPast144(cw, nowW())) {
+            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYear(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYear(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
+        } else {
+            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYear(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYear(endStr)}</span>`;
+        }
     } else {
         weekInfo.innerText = "Неделя: не начата";
     }
