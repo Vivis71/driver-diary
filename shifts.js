@@ -255,10 +255,15 @@ function renderJournal() {
             const a = parseDT(s.start), b = parseDT(s.end);
             if (a !== null && b !== null && b > a) total += (b - a);
         });
-        const endTxt = w.end ? noYearStr(w.end).split(' ')[0] : (isCur && weekClosedByCadence(w) === true ? noYearStr(fmtDT(weekLastClosedEnd(w))).split(' ')[0] : '');
+        // граница недель: конец прошлой = начало следующей; у последней — конец последней смены, если каденция закончилась
+        const nxw = weeks[wi + 1];
+        const endMs = nxw ? parseDT(nxw.start) : (w.end ? parseDT(w.end) : (isCur && weekClosedByCadence(w) === true ? weekLastClosedEnd(w) : null));
+        const dt = ms => `${jD(ms)} <span style="font-weight:400;font-size:11px;color:var(--mut);">(${jT(ms)})</span>`;
+        const sMs = parseDT(w.start);
+        const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line-solid);border-radius:10px;margin-top:6px;font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
-            <span style="font-weight:600;">${noYearStr(w.start).split(' ')[0]}${endTxt ? ' → ' + endTxt : ' →'}</span>
+            <span style="font-weight:600;white-space:nowrap;">${headTxt}</span>
             <span style="color:var(--mut);font-size:12px;white-space:nowrap;">${w.shifts.length} смен · ${jHM(total)} ч ${open ? '&#8964;' : '&#8250;'}</span></div>`;
         if (open) {
             h += `<div style="padding:0 4px 4px;">`;
