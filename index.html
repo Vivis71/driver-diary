@@ -307,7 +307,25 @@
     <script src="app.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+            /* Обновления: при каждом открытии и возврате в приложение проверяем, не вышла ли новая версия.
+               Когда она скачана — внизу появляется плашка «Обновить» (вместо обновления потягиванием вниз). */
+            let hasController = !!navigator.serviceWorker.controller;
+            let updShown = false;
+            const showUpdate = () => {
+                if (updShown) return; updShown = true;
+                const b = document.createElement('div');
+                b.id = 'updBar';
+                b.setAttribute('role', 'button');
+                b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;max-width:420px;margin:0 auto;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--acc);color:var(--txt);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer;';
+                b.innerHTML = '<span>Вышла новая версия</span><span style="display:flex;align-items:center;gap:10px;"><span style="color:var(--acc);">Обновить</span><span id="updX" aria-label="Скрыть" style="color:var(--mut);font-size:18px;line-height:1;padding:0 2px;">×</span></span>';
+                b.onclick = (e) => { if (e.target.id === 'updX') { b.remove(); return; } location.reload(); };
+                document.body.appendChild(b);
+            };
+            navigator.serviceWorker.addEventListener('controllerchange', () => { if (hasController) showUpdate(); hasController = true; });
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+                reg.update().catch(() => {});
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+            }).catch(() => {}));
         }
         /* Просим браузер не чистить данные дневника при нехватке места (без окон и вопросов).
            На установленном приложении Chrome обычно соглашается сам. */
