@@ -172,16 +172,32 @@ const JWD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const jHM = ms => { const m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + jPad(m % 60); };
 const jD = ms => jPad(new Date(ms).getDate()) + '.' + jPad(new Date(ms).getMonth() + 1);
 const jT = ms => jPad(new Date(ms).getHours()) + ':' + jPad(new Date(ms).getMinutes());
-// ночной период (по Варшаве) — 00:00–04:00; смена «цепляет» его, если хоть минута попадает в окно
-const J_NIGHT_H = 4;
+// ночной период задаётся в профиле (по умолчанию 00:00–04:00, время смен — по Варшаве); смена «попадает» в него, если хоть минута пересекается с окном
+function jNightWin() {
+    const n = (userProfile && userProfile.night) || {};
+    const p = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? (+m[1] * 60 + +m[2]) : null; };
+    let f = p(n.from), t = p(n.to);
+    if (f === null || t === null) { f = 0; t = 240; }
+    return { f: f, t: t };
+}
+function jNightLabel() {
+    const w = jNightWin(), h = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    return h(w.f) + '–' + h(w.t);
+}
+let jMoonSeen = false;
 function jNight(a, b) {
     if (a === null) return false;
     const end = b !== null ? b : nowW();
     if (end <= a) return false;
-    const d = new Date(a); d.setHours(0, 0, 0, 0);
-    for (let t = d.getTime(); t < end; ) {
-        if (a < t + J_NIGHT_H * 3600000 && end > t) return true;
-        const n = new Date(t); t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime();
+    const w = jNightWin();
+    if (w.f === w.t) return false;
+    const d0 = new Date(a); d0.setHours(0, 0, 0, 0);
+    for (let k = -1; ; k++) {
+        const y = d0.getFullYear(), m = d0.getMonth(), d = d0.getDate() + k;
+        const s = new Date(y, m, d, 0, w.f).getTime();
+        const e = w.t > w.f ? new Date(y, m, d, 0, w.t).getTime() : new Date(y, m, d + 1, 0, w.t).getTime();
+        if (s >= end) break;
+        if (a < e && end > s) return true;
     }
     return false;
 }
@@ -214,7 +230,7 @@ function jShiftRow(wi, si, w, isCurWeek) {
             } else if (isCurWeek && !nw && now > b) { rest = jHM(now - b); restOn = true; }
         }
     }
-    const moon = jNight(a, b) ? `<span title="Смена затронула ночь 00–04" style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
+    const moon = (jMoonSeen = jMoonSeen || jNight(a, b)) && jNight(a, b) ? `<span style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line-solid);">
         <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${moon}</div></div>
         <span style="color:var(--acc);font-size:13px;font-weight:600;text-align:right;">${work}</span>
@@ -230,6 +246,7 @@ function renderJournal() {
         return;
     }
     const ci = weeks.length - 1;
+    jMoonSeen = false;
     let h = '';
     for (let wi = 0; wi <= ci; wi++) {
         const w = weeks[wi], isCur = wi === ci;
@@ -252,6 +269,7 @@ function renderJournal() {
             h += '</div>';
         }
     }
+    if (jMoonSeen) h += `<div style="margin-top:12px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:var(--vac);">${J_MOON}</span> — смена попала в ночной период (${jNightLabel()})</div>`;
     box.innerHTML = h;
     if (jOpen._scroll !== false) box.scrollTop = box.scrollHeight;
 }

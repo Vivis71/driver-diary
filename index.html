@@ -104,6 +104,14 @@
                         <input type="text" id="inputDestination" placeholder="" 
                             class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
                     </div>
+                    <div>
+                        <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">Ночной период (значок ☾ в журнале)</label>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <input type="time" id="setupNightFrom" value="00:00" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;color-scheme:dark;">
+                            <span style="color:var(--mut);">—</span>
+                            <input type="time" id="setupNightTo" value="04:00" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;color-scheme:dark;">
+                        </div>
+                    </div>
                 </div>
             </div>
             <button onclick="saveNewProfile()" class="w-full bg-[#f5a524] hover:bg-[#dd9420] text-gray-950 font-bold py-2.5 px-3 rounded-xl shadow transition text-xs">
@@ -212,6 +220,14 @@
                         <option value="Суббота">Суббота</option>
                         <option value="Воскресенье">Воскресенье</option>
                     </select>
+                </div>
+                <div>
+                    <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">Ночной период (значок ☾ в журнале)</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <input type="time" id="editNightFrom" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;color-scheme:dark;">
+                        <span style="color:var(--mut);">—</span>
+                        <input type="time" id="editNightTo" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;color-scheme:dark;">
+                    </div>
                 </div>
                     <div>
                         <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">График вахты</label>

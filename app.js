@@ -254,7 +254,7 @@
             const day = document.getElementById('selectHomeDay').value;
             const dest = document.getElementById('inputDestination').value.trim() || 'Warszawa';
             const sc = schedFromControls('setup');
-            const newProf = { fname, lname, day, dest, weekStart: null, shiftStart: null, shiftEnd: null, january1: null, events: [], schedule: { work: sc.work, home: sc.home, cadences: [], vacations: [], plan: null } };
+            const newProf = { fname, lname, day, dest, weekStart: null, shiftStart: null, shiftEnd: null, january1: null, events: [], night: { from: document.getElementById('setupNightFrom').value || '00:00', to: document.getElementById('setupNightTo').value || '04:00' }, schedule: { work: sc.work, home: sc.home, cadences: [], vacations: [], plan: null } };
             profiles.push(newProf);
             saveProfilesStorage();
             selectProfile(profiles.length - 1);
@@ -348,6 +348,9 @@
         function openProfileSettingsModal() {
             document.getElementById('editHomeDay').value = userProfile.day || 'Суббота';
             document.getElementById('editDestination').value = userProfile.dest || '';
+            const nt = userProfile.night || {};
+            document.getElementById('editNightFrom').value = nt.from || '00:00';
+            document.getElementById('editNightTo').value = nt.to || '04:00';
             setSchedControls('edit', ensureSchedule(userProfile));
             document.getElementById('profileSettingsModal').classList.remove('hidden');
         }
@@ -359,6 +362,7 @@
         function saveProfileSettings() {
             userProfile.day = document.getElementById('editHomeDay').value;
             userProfile.dest = document.getElementById('editDestination').value.trim() || 'Warszawa';
+            userProfile.night = { from: document.getElementById('editNightFrom').value || '00:00', to: document.getElementById('editNightTo').value || '04:00' };
             const sc2 = schedFromControls('edit');
             const sched = ensureSchedule(userProfile);
             sched.work = sc2.work; sched.home = sc2.home;
