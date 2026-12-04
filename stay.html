@@ -80,11 +80,6 @@ input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline
     <button class="btn main" id="bAdd" style="width:100%;flex:none;margin-bottom:8px">+ Добавить пересечение</button>
 
     <div class="card row">
-      <span><span class="cap">Статус на 1 января</span><br><span id="jan1" style="font-weight:600">—</span></span>
-      <button class="smallbtn" id="bJan1">Изменить</button>
-    </div>
-
-    <div class="card row">
       <span><span class="cap">Пересечения границы</span> <span class="mut" id="evCnt"></span></span>
       <button class="smallbtn" id="bEvList">Список ›</button>
     </div>
@@ -102,6 +97,7 @@ input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline
 <div id="toast"></div>
 
 <script src="common.js"></script>
+<script src="stay.js"></script>
 <script>
 var MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 var WDN = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -139,30 +135,10 @@ function hasYear(y){ return !!prof.yearsData[y]; }
 /* ---------- расчёт ----------
    Статус дня D = статус после всех событий с датой раньше D.
    Выезд из РБ: этот день ещё В РБ. Въезд в РБ: этот день ещё ВНЕ РБ. */
-function sortedEvents(y){
-  return (hasYear(y) ? yd(y).events : []).slice().sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-}
-function endStatus(y){
-  var j = jan1(y); if (!j.s) return '';
-  var st = j.s;
-  sortedEvents(y).forEach(function(e){ st = e.action === IN ? 'BY' : 'OUT'; });
-  return st;
-}
-function jan1(y){
-  if (hasYear(y) && yd(y).january1) return {s:yd(y).january1, auto:false};
-  if (hasYear(y-1)){ var e = endStatus(y-1); if (e) return {s:e, auto:true}; }
-  return {s:'', auto:false};
-}
-function yearMap(y, todayIso){
-  var map = {}, j = jan1(y); if (!j.s) return map;
-  var evs = sortedEvents(y), ei = 0, st = j.s;
-  for (var n = dn(y+'-01-01'); n < dn((y+1)+'-01-01'); n++){
-    var d = iso(n);
-    map[d] = d > todayIso ? 'future' : st;
-    while (ei < evs.length && evs[ei].date <= d){ st = evs[ei].action === IN ? 'BY' : 'OUT'; ei++; }
-  }
-  return map;
-}
+function sortedEvents(y){ return Stay.sortedEvents(prof, y); }
+function endStatus(y){ return Stay.endStatus(prof, y); }
+function jan1(y){ return Stay.jan1(prof, y); }
+function yearMap(y, todayIso){ return Stay.dayMap(prof, y, todayIso); }
 function totals(y){
   var m = yearMap(y, minskIso()), by = 0, out = 0;
   Object.keys(m).forEach(function(k){ if (m[k] === 'BY') by++; else if (m[k] === 'OUT') out++; });
@@ -187,21 +163,6 @@ function askConfirm(text, fn){ openDlg(text, '', '', [{text:'Да', cls:'out', f
 
 function curYear(){ return parseInt($('yearSel').value, 10); }
 
-function openJan1(){
-  var y = curYear(), cur = hasYear(y) ? yd(y).january1 : '';
-  var j = jan1(y);
-  var html = '<div class="seg" id="jSeg"><div class="sb by'+(cur==='BY'?' on':'')+'" data-v="BY">В РБ</div><div class="sb out'+(cur==='OUT'?' on':'')+'" data-v="OUT">Вне РБ</div></div>';
-  var note = j.auto ? 'Сейчас взято из конца прошлого года. Выберите, чтобы задать вручную.' : '';
-  var val = cur;
-  openDlg('Статус на 1 января '+y, note, html, [{text:'Сохранить', cls:'main', fn:function(){
-    if (!val){ toast('Выберите статус'); return false; }
-    yd(y).january1 = val; save(); render(); toast('✅ Сохранено');
-  }}, {text:'Отмена'}]);
-  [].forEach.call(document.querySelectorAll('#jSeg .sb'), function(b){
-    b.onclick = function(){ val = b.getAttribute('data-v'); [].forEach.call(document.querySelectorAll('#jSeg .sb'), function(o){ o.classList.toggle('on', o === b); }); };
-  });
-}
-
 function addEvent(action, dateIso){
   var y = parseInt(dateIso.slice(0,4), 10);
   var d = yd(y);
@@ -209,8 +170,7 @@ function addEvent(action, dateIso){
   d.events.push({action:action, date:dateIso});
   d.events.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   save(); render();
-  if (!jan1(y).s) toast('⚠️ Укажите статус на 1 января '+y+', иначе дни не посчитаются', 4500);
-  else toast('✅ Записано: '+action+' '+fmtY(dateIso));
+  toast('✅ Записано: '+action+' '+fmtY(dateIso));
 }
 
 var PK_IN = '<path d="M7 7l10 10"/><path d="M17 8v9h-9"/>', PK_OUT = '<path d="M17 7l-10 10"/><path d="M8 7h9v9"/>', PK_OK = '<path d="M5 12l5 5l10-10"/>';
@@ -312,14 +272,12 @@ function render(){
   $('nOut').innerHTML = t.known ? t.out + ' <small>дн.</small>' : '—';
   $('nOut').parentNode.classList.toggle('zero', !t.known || t.out === 0);
   var j = jan1(y);
-  $('jan1').textContent = j.s ? (j.s === 'BY' ? 'В РБ' : 'Вне РБ') + (j.auto ? ' (из прошлого года)' : '') : 'не указан';
-  $('jan1').style.color = j.s === 'BY' ? 'var(--in)' : j.s === 'OUT' ? 'var(--out)' : 'var(--mut)';
   $('evCnt').textContent = '· ' + sortedEvents(y).length;
 
   var host = $('cal'); host.innerHTML = '';
   if (!j.s){
     host.style.display = 'block';
-    host.innerHTML = '<div class="mut" style="text-align:center;padding:14px 6px">Укажите статус на 1 января, и появится календарь</div>';
+    host.innerHTML = '<div class="mut" style="text-align:center;padding:14px 6px">Добавьте первое пересечение границы, и появится календарь за ' + y + ' год</div>';
     return;
   }
   host.style.display = 'grid';
@@ -354,7 +312,6 @@ function render(){
   });
   ys.onchange = render;
   $('bAdd').onclick = openAdd;
-  $('bJan1').onclick = openJan1;
   $('bEvList').onclick = openEvList;
   $('ov').onclick = function(e){ if (e.target === $('ov')) closeDlg(); };
   render();

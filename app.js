@@ -400,40 +400,10 @@
             saveProfilesStorage();
         }
 
-        function stSortedEvents(y) {
-            const d = userProfile.yearsData[y];
-            return ((d && d.events) || []).slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-        }
-        // Статус на конец года (после всех событий года)
-        function stEndStatus(y) {
-            const j = stJan1(y);
-            if (!j) return '';
-            let st = j;
-            stSortedEvents(y).forEach(e => { st = (e.action === ST_IN) ? 'BY' : 'OUT'; });
-            return st;
-        }
-        // Статус на 1 января: указанный вручную или перенос с конца прошлого года
-        function stJan1(y) {
-            const d = userProfile.yearsData[y];
-            if (d && d.january1) return d.january1;
-            if (userProfile.yearsData[y - 1]) return stEndStatus(y - 1);
-            return '';
-        }
-        // Статус каждого дня года: 'BY' | 'OUT' | 'future'
-        function buildDayStatusMap(year) {
-            const y = parseInt(year, 10), map = {};
-            let st = stJan1(y);
-            if (!st) return map;
-            const todayIso = getMinskNow().isoDate;
-            const evs = stSortedEvents(y);
-            let ei = 0;
-            for (let n = stDn(y + '-01-01'); n < stDn((y + 1) + '-01-01'); n++) {
-                const d = stIso(n);
-                map[d] = (d > todayIso) ? 'future' : st;
-                while (ei < evs.length && evs[ei].date <= d) { st = (evs[ei].action === ST_IN) ? 'BY' : 'OUT'; ei++; }
-            }
-            return map;
-        }
+        // расчёт пребывания — в stay.js (общий с страницей «Пребывание»)
+        function stSortedEvents(y) { return Stay.sortedEvents(userProfile, y); }
+        function stJan1(y) { return Stay.jan1(userProfile, y).s; }
+        function buildDayStatusMap(year) { return Stay.dayMap(userProfile, parseInt(year, 10), getMinskNow().isoDate); }
 
         function calcDaysForYear(year) {
             const map = buildDayStatusMap(year);
@@ -449,6 +419,9 @@
             const byEl = document.getElementById('mainDaysBY');
             const outEl = document.getElementById('mainDaysOut');
             const dayWord = ' <span style="font-size:14px;">дн.</span>';
+            const now = Stay.nowStatus(userProfile, getMinskNow().isoDate);
+            document.getElementById('byBox').classList.toggle('now', now === 'BY');
+            document.getElementById('outBox').classList.toggle('now', now === 'OUT');
             const paintOut = (zero) => {
                 outEl.style.color = zero ? '#a3acc2' : 'var(--out)';
             };
@@ -570,7 +543,6 @@
 
         function openPauseModal() { 
             if (!userProfile || !userProfile.weekStart) { showToast('⚠️ Неделя не начата', 3500); return; }
-            if (weekExpired(curWeek(), nowW())) { showToast('⚠️ Неделя закончилась, начните новую', 3500); return; }
             document.getElementById('pauseModal').classList.remove('hidden'); 
         }
         
@@ -639,10 +611,6 @@
                 .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
             persistProfile();
             recalculateTaxDays();
-            if (!stJan1(minsk.year)) {
-                showToast(`⚠️ Записано, но дни не посчитаются: укажите статус на 1 января в разделе «Пребывание»`, 5000);
-            } else {
-                showToast(`✅ Записано: «${pendingAction}» ${minsk.dateString} (Минск)`);
-            }
+            showToast(`✅ Записано: «${pendingAction}» ${minsk.dateString} (Минск)`);
         }
     

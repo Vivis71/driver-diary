@@ -174,13 +174,13 @@
             <div class="bg-[#262b3d] p-2.5 rounded-xl border border-[#343a52]">
                 <div class="stayhd" onclick="goSub('stay.html')" role="button" aria-label="Пребывание"><span>ДНИ ПРЕБЫВАНИЯ</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></div>
                 <div class="staytab" onclick="goSub('stay.html')" role="button">
-                    <div class="c">
-                        <div style="font-size:11px;color:var(--mut);">В РБ</div>
+                    <div class="c by" id="byBox">
+                        <div style="font-size:11px;color:var(--mut);">В РБ<span class="nt">сейчас</span></div>
                         <div style="font-size:30px;font-weight:700;color:var(--in);line-height:1.1;" id="mainDaysBY">—</div>
                     </div>
                     <div class="sep"></div>
-                    <div class="c" id="outBox">
-                        <div style="font-size:11px;color:var(--mut);">Вне РБ</div>
+                    <div class="c out" id="outBox">
+                        <div style="font-size:11px;color:var(--mut);">Вне РБ<span class="nt">сейчас</span></div>
                         <div style="font-size:30px;font-weight:700;color:var(--mut);line-height:1.1;" id="mainDaysOut">—</div>
                     </div>
                 </div>
@@ -303,6 +303,7 @@
 
     <script src="shifts.js"></script>
     <script src="plan.js"></script>
+    <script src="stay.js"></script>
     <script src="app.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
