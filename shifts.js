@@ -171,7 +171,7 @@ function jShiftRow(wi, si, w, isCurWeek) {
     else if (b !== null && lastShift && isCurWeek && now > b) { rest = jHM(now - b); restOn = true; }
     const moon = jNight(a, b) ? `<span title="Смена затронула ночь 00–04" style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line-solid);">
-        <div style="min-width:0;"><div style="font-size:14px;color:var(--txt);white-space:nowrap;">${times}${moon}</div><div style="font-size:11px;color:var(--mut);margin-top:1px;">${si + 1} · ${day}</div></div>
+        <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${moon}</div></div>
         <span style="color:var(--acc);font-size:13px;font-weight:600;text-align:right;">${work}</span>
         <span style="color:var(--in);font-size:13px;font-weight:600;text-align:right;${restOn ? 'opacity:.55;' : ''}">${rest}</span>
         <button onclick="editShift(${wi},${si})" aria-label="Изменить" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>
