@@ -291,9 +291,9 @@ function tmParse(f) {
     if (h > 23 || mi > 59) return { ok: false, err: `${f.label}: время некорректно` };
     return { ok: true, ms: new Date(f.year, m - 1, d, h, mi).getTime() };
 }
-function openTimeEdit(title, fields, onSave, onDelete) {
+function openTimeEdit(title, fields, onSave, onDelete, extra) {
     tmState = {
-        title, onSave, onDelete, active: 0, msg: '',
+        title, onSave, onDelete, extra, active: 0, msg: '',
         f: fields.map(x => ({
             label: x.label, optional: !!x.optional,
             digits: (x.ms !== null && x.ms !== undefined) ? dtDigits(x.ms) : '',
@@ -321,6 +321,7 @@ function renderTimeEdit() {
             <button onclick="tmClose()" style="flex:1;border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;background:transparent;border:1.5px solid #454d6b;color:#e9ecf4;">Отмена</button>
         </div>`;
     if (t.onDelete) h += `<button onclick="tmDelete()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid rgba(240,112,122,.5);color:#f0707a;">Удалить запись</button>`;
+    if (t.extra) h += `<button onclick="tmExtra()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid #454d6b;color:#e9ecf4;">${t.extra.label}</button>`;
     document.getElementById('timeBody').innerHTML = h;
 }
 function tmPick(i) { tmState.active = i; renderTimeEdit(); }
@@ -345,6 +346,7 @@ function tmSave() {
     tmClose();
     renderJournal();
 }
+function tmExtra() { const x = tmState.extra; tmClose(); x.fn(); }
 function tmDelete() {
     const del = tmState.onDelete;
     flowConfirm('Удалить запись?', 'Это действие нельзя отменить.', 'Удалить', () => { del(); tmClose(); renderJournal(); });
@@ -360,7 +362,21 @@ function editShift(wi, si) {
         w.shifts.sort((a, b) => parseDT(a.start) - parseDT(b.start));
         persistJournal();
         return null;
-    }, () => { w.shifts.splice(si, 1); persistJournal(); });
+    }, () => { w.shifts.splice(si, 1); persistJournal(); },
+    si > 0 ? { label: 'Начать новую неделю с этой смены', fn: () => splitWeekAt(wi, si) } : null);
+}
+// Новая неделя задним числом: смена si и все после неё переходят в новую неделю, прошлая закрывается по концу своей последней смены
+function splitWeekAt(wi, si) {
+    const w = userProfile.weeks[wi], s = w.shifts[si];
+    flowConfirm('Новая неделя с этой смены?', 'Смены с ' + noYearStr(s.start) + ' и позже перейдут в новую неделю.', 'Да', () => {
+        const rest = w.shifts.splice(si);
+        const nw = { start: rest[0].start, end: w.end || null, shifts: rest };
+        w.end = fmtDT(weekLastClosedEnd(w));
+        userProfile.weeks.splice(wi + 1, 0, nw);
+        jOpen = {};
+        persistJournal();
+        renderJournal();
+    });
 }
 function editWeek(wi) {
     const w = userProfile.weeks[wi];
