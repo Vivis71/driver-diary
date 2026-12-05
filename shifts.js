@@ -270,7 +270,7 @@ function renderJournal() {
         // граница недель: конец прошлой = начало следующей; у последней — конец последней смены, если каденция закончилась
         const nxw = weeks[wi + 1];
         const endMs = nxw ? parseDT(nxw.start) : (w.end ? parseDT(w.end) : (isCur && weekClosedByCadence(w) === true ? weekLastClosedEnd(w) : null));
-        const dt = ms => `${jD(ms)} <span style="font-weight:400;font-size:11px;color:var(--mut);">(${jT(ms)})</span>`;
+        const dt = ms => `${JWD[new Date(ms).getDay()]} ${jD(ms)} <span style="font-weight:400;font-size:11px;color:var(--mut);">(${jT(ms)})</span>`;
         const sMs = parseDT(w.start);
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
@@ -280,8 +280,8 @@ function renderJournal() {
         const chev = open ? '&#9662;' : '&#9656;';
         h += `<div style="margin-top:8px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
-            <span style="font-weight:600;white-space:nowrap;">${headTxt}</span>
-            <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : `${cnt}`}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
+            <span style="min-width:0;"><span style="font-weight:600;white-space:nowrap;display:block;">${headTxt}</span>${open ? '' : `<span style="display:block;margin-top:3px;font-size:12px;color:var(--mut);">${cnt}</span>`}</span>
+            <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
         if (open) {
             h += `<div style="padding:0 8px 6px;">`;
             h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;align-items:center;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;"><span style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--mut);">${cnt}</span><span style="text-align:right;color:var(--acc);">смена</span><span style="text-align:right;color:var(--in);">отдых</span><span></span></div>`;

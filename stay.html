@@ -27,6 +27,7 @@
 .mo{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:4px 3px}
 .mt{font-size:11px;font-weight:600;color:var(--acc);text-align:center;margin-bottom:3px}
 .wd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:7px;color:var(--dim);text-align:center;margin-bottom:1px}
+.nyl{grid-column:1/-1;font-size:14px;font-weight:600;color:#4aa3df;display:flex;align-items:center;gap:10px;margin:2px 0 2px}.nyl::before,.nyl::after{content:'';flex:1;height:1.5px;background:rgba(74,163,223,.55);border-radius:1px}
 .wd span:nth-child(n+6){color:var(--red);opacity:.85}
 .gd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
 .c{height:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--dim);border:1px solid transparent}
@@ -86,7 +87,6 @@ input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline
     </div>
 
     <div class="card" id="calCard">
-      <div class="row" style="margin-bottom:8px"><span class="cap">Календарь <span id="calYear"></span></span></div>
       <div class="lg"><span class="l1">В РБ</span><span class="l2">Вне РБ</span><span class="l3">Сегодня</span><span class="l4 hidden" id="lgVisa">Конец визы</span></div>
       <div id="cal" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px"></div>
     </div>
@@ -276,8 +276,8 @@ function render(){
   var j = jan1(y);
   $('evCnt').textContent = '· ' + sortedEvents(y).length;
 
-  $('calYear').textContent = curYear();
   var host = $('cal'); host.innerHTML = '';
+  var ysep = document.createElement('div'); ysep.className = 'nyl'; ysep.textContent = String(y); host.appendChild(ysep);
   if (!j.s){
     host.style.display = 'block';
     host.innerHTML = '<div class="mut" style="text-align:center;padding:14px 6px">Добавьте первое пересечение границы, и появится календарь за ' + y + ' год</div>';
