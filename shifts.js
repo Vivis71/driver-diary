@@ -122,6 +122,7 @@ function closeWeekModal(ok) {
 }
 // Новая неделя: прошлая закрывается по концу её последней закрытой смены
 function startWeekNow() {
+    if (jDebounce('start')) return;
     ensureWeeks(userProfile);
     const now = fmtDT(nowW());
     const cur = curWeek();
@@ -130,7 +131,15 @@ function startWeekNow() {
     persistJournal();
     showToast(`✅ Неделя начата, смена открыта:\n${now}`);
 }
+// защита от двойного нажатия: повтор того же действия в течение 4 с игнорируется
+const jDeb = {};
+function jDebounce(k) {
+    const n = Date.now();
+    if (jDeb[k] && n - jDeb[k] < 4000) { showToast('Уже записано'); return true; }
+    jDeb[k] = n; return false;
+}
 function doStartShift() {
+    if (jDebounce('start')) return;
     const cur = curWeek();
     const now = fmtDT(nowW());
     cur.shifts.push({ start: now, end: null });
@@ -155,6 +164,7 @@ function endShiftAction() {
     const cur = curWeek();
     const last = cur && cur.shifts[cur.shifts.length - 1];
     if (!last || last.end) { showToast('Нет открытой смены'); return; }
+    if (jDebounce('end')) return;
     const now = fmtDT(nowW());
     last.end = now;
     persistJournal();
@@ -358,22 +368,37 @@ function tmSave() {
 }
 function tmExtra() { const x = tmState.extra; tmClose(); x.fn(); }
 function tmDelete() {
-    const del = tmState.onDelete;
-    flowConfirm('Удалить запись?', 'Это действие нельзя отменить.', 'Удалить', () => { del(); tmClose(); renderJournal(); });
+    const del = tmState.onDelete, tx = tmState.delText || 'Это действие нельзя отменить.', twice = tmState.delTwice;
+    const fin = () => { del(); tmClose(); renderJournal(); };
+    flowConfirm('Удалить запись?', tx, 'Удалить', twice ? () => flowConfirm('Точно удалить?', twice, 'Да, удалить', fin) : fin);
 }
 function editShift(wi, si) {
     const w = userProfile.weeks[wi], s = w.shifts[si];
+    const sa = parseDT(s.start), sb = parseDT(s.end);
     openTimeEdit('Смена ' + (si + 1), [
         { label: 'Начало', ms: parseDT(s.start) },
         { label: 'Конец', ms: parseDT(s.end), optional: true }
     ], vals => {
         if (vals[1] !== null && vals[1] < vals[0]) return 'Конец раньше начала';
+        const nw = nowW();
+        if (vals[0] > nw || (vals[1] !== null && vals[1] > nw)) return 'Время позже текущего';
+        const hi = vals[1] !== null ? vals[1] : vals[0];
+        for (let wj = 0; wj < userProfile.weeks.length; wj++) {
+            const ww = userProfile.weeks[wj];
+            for (let sj = 0; sj < ww.shifts.length; sj++) {
+                if (ww.shifts[sj] === s) continue;
+                const c = parseDT(ww.shifts[sj].start); if (c === null) continue;
+                const dd = parseDT(ww.shifts[sj].end), d = dd !== null ? dd : nw;
+                if (vals[0] < d && c < hi) return 'Пересекается со сменой ' + noYearStr(ww.shifts[sj].start) + (dd !== null ? ' → ' + jT(dd) : '');
+            }
+        }
         s.start = fmtDT(vals[0]); s.end = vals[1] === null ? null : fmtDT(vals[1]);
         w.shifts.sort((a, b) => parseDT(a.start) - parseDT(b.start));
         persistJournal();
         return null;
     }, () => { w.shifts.splice(si, 1); persistJournal(); },
     si > 0 ? { label: 'Начать новую неделю с этой смены', fn: () => splitWeekAt(wi, si) } : null);
+    tmState.delText = 'Смена ' + (sa !== null ? JWD[new Date(sa).getDay()] + ' ' + jD(sa) + ' ' + jT(sa) : '?') + ' → ' + (sb !== null ? jT(sb) : '—') + ' будет удалена. Это действие нельзя отменить.';
 }
 // Новая неделя задним числом: смена si и все после неё переходят в новую неделю, прошлая закрывается по концу своей последней смены
 function splitWeekAt(wi, si) {
@@ -400,6 +425,9 @@ function editWeek(wi) {
         if (last) last.end = null;
         persistJournal();
     });
+    const n = w.shifts.length;
+    tmState.delText = 'Неделя с ' + noYearStr(w.start) + (n ? ' будет удалена вместе со сменами: ' + n + '.' : ' будет удалена (смен в ней нет).');
+    if (n > 1) tmState.delTwice = 'Вместе с неделей пропадут все её смены (' + n + '). Вернуть их будет нельзя.';
 }
 
 
