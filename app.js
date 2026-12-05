@@ -243,6 +243,9 @@
             return p.schedule;
         }
 
+        // имя, фамилия и город — только латиницей (буквы с диакритикой, пробел, дефис, точка, апостроф)
+        const LATIN_RE = /^[\p{Script=Latin}\s.'’-]+$/u;
+        const isLatin = v => !v || LATIN_RE.test(v);
         function saveNewProfile() {
             const fname = document.getElementById('inputFirstName').value.trim().toUpperCase();
             const lname = document.getElementById('inputLastName').value.trim().toUpperCase();
@@ -253,6 +256,8 @@
             }
             const day = document.getElementById('selectHomeDay').value;
             const dest = document.getElementById('inputDestination').value.trim() || 'Warszawa';
+            if (!isLatin(fname) || !isLatin(lname)) { showToast('⚠️ Имя и фамилия — только латиницей'); return; }
+            if (!isLatin(dest)) { showToast('⚠️ Город — только латиницей'); return; }
             const sc = schedFromControls('setup');
             const newProf = { fname, lname, day, dest, weekStart: null, shiftStart: null, shiftEnd: null, january1: null, events: [], night: { from: document.getElementById('setupNightFrom').value || '00:00', to: document.getElementById('setupNightTo').value || '04:00' }, schedule: { work: sc.work, home: sc.home, cadences: [], vacations: [], plan: null } };
             profiles.push(newProf);
@@ -360,8 +365,10 @@
         }
 
         function saveProfileSettings() {
+            const destNew = document.getElementById('editDestination').value.trim() || 'Warszawa';
+            if (!isLatin(destNew)) { showToast('⚠️ Город — только латиницей'); return; }
             userProfile.day = document.getElementById('editHomeDay').value;
-            userProfile.dest = document.getElementById('editDestination').value.trim() || 'Warszawa';
+            userProfile.dest = destNew;
             userProfile.night = { from: document.getElementById('editNightFrom').value || '00:00', to: document.getElementById('editNightTo').value || '04:00' };
             const sc2 = schedFromControls('edit');
             const sched = ensureSchedule(userProfile);
