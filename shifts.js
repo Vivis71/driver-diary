@@ -112,6 +112,8 @@ function flowClose(ok) {
 
 // --- действия ---
 function confirmStartWeek() {
+    const c = curWeek(), l = c && c.shifts[c.shifts.length - 1];
+    if (l && !l.end) { showToast('⚠️ Идёт смена (с ' + noYearStr(l.start) + '). Сначала завершите её.'); return; }
     document.getElementById('weekModal').classList.remove('hidden');
 }
 function closeWeekModal(ok) {
@@ -262,15 +264,15 @@ function renderJournal() {
         const sMs = parseDT(w.start);
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
+        const cnt = `${w.shifts.length} смен · ${jHM(total)} ч`;
         const chev = open ? '&#9662;' : '&#9656;';
         h += `<div style="margin-top:8px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="font-weight:600;white-space:nowrap;">${headTxt}</span>
-            <span style="color:var(--mut);font-size:12px;white-space:nowrap;">${w.shifts.length} смен · ${jHM(total)} ч <span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};margin-left:4px;">${chev}</span></span></div>`;
+            <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : `${cnt}`}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
         if (open) {
             h += `<div style="padding:0 8px 6px;">`;
-            // подпись «начало недели» не дублируем (даты уже в заголовке): карандаш недели стоит в строке заголовков колонок, над карандашами смен
-            h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;align-items:center;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);"><span></span><span style="text-align:right;">смена</span><span style="text-align:right;">отдых</span><button onclick="editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button></div>`;
+            h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;align-items:center;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;"><span style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--mut);">${cnt}</span><span style="text-align:right;color:var(--acc);">смена</span><span style="text-align:right;color:var(--in);">отдых</span><span></span></div>`;
             if (!w.shifts.length) h += '<div style="color:var(--mut);font-size:13px;padding:8px 4px;">Смен пока нет</div>';
             w.shifts.forEach((s, si) => { h += jShiftRow(wi, si, w, isCur); });
             h += '</div>';
