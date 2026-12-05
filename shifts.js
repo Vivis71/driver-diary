@@ -274,7 +274,9 @@ function renderJournal() {
         const sMs = parseDT(w.start);
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
-        const cnt = `${w.shifts.length} смен · ${jHM(total)} ч`;
+        const nS = w.shifts.length, n10 = nS % 10, n100 = nS % 100;
+        const smenW = (n10 === 1 && n100 !== 11) ? 'смена' : (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) ? 'смены' : 'смен';
+        const cnt = `${nS} ${smenW} · ${jHM(total)} ч`;
         const chev = open ? '&#9662;' : '&#9656;';
         h += `<div style="margin-top:8px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
