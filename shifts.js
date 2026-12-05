@@ -262,17 +262,20 @@ function renderJournal() {
         const sMs = parseDT(w.start);
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
-        h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line-solid);border-radius:10px;margin-top:6px;font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
+        const chev = open ? '&#9662;' : '&#9656;';
+        h += `<div style="margin-top:8px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
+        h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="font-weight:600;white-space:nowrap;">${headTxt}</span>
-            <span style="color:var(--mut);font-size:12px;white-space:nowrap;">${w.shifts.length} смен · ${jHM(total)} ч ${open ? '&#8964;' : '&#8250;'}</span></div>`;
+            <span style="color:var(--mut);font-size:12px;white-space:nowrap;">${w.shifts.length} смен · ${jHM(total)} ч <span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};margin-left:4px;">${chev}</span></span></div>`;
         if (open) {
-            h += `<div style="padding:0 4px 4px;">`;
+            h += `<div style="padding:0 8px 6px;">`;
             h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;font-size:12px;color:var(--mut);"><span>Начало недели: ${noYearStr(w.start)}</span><button onclick="editWeek(${wi})" aria-label="Изменить неделю" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button></div>`;
             if (!w.shifts.length) h += '<div style="color:var(--mut);font-size:13px;padding:8px 4px;">Смен пока нет</div>';
             else h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);"><span></span><span style="text-align:right;">смена</span><span style="text-align:right;">отдых</span><span></span></div>`;
             w.shifts.forEach((s, si) => { h += jShiftRow(wi, si, w, isCur); });
             h += '</div>';
         }
+        h += '</div>';
     }
     if (jMoonSeen) h += `<div style="margin-top:12px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:var(--vac);">${J_MOON}</span> — смена попала в ночной период (${jNightLabel()})</div>`;
     box.innerHTML = h;
