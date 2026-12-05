@@ -269,9 +269,9 @@ function renderJournal() {
             <span style="color:var(--mut);font-size:12px;white-space:nowrap;">${w.shifts.length} смен · ${jHM(total)} ч <span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};margin-left:4px;">${chev}</span></span></div>`;
         if (open) {
             h += `<div style="padding:0 8px 6px;">`;
-            h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;font-size:12px;color:var(--mut);"><span>Начало недели: ${noYearStr(w.start)}</span><button onclick="editWeek(${wi})" aria-label="Изменить неделю" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button></div>`;
+            // подпись «начало недели» не дублируем (даты уже в заголовке): карандаш недели стоит в строке заголовков колонок, над карандашами смен
+            h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;align-items:center;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);"><span></span><span style="text-align:right;">смена</span><span style="text-align:right;">отдых</span><button onclick="editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button></div>`;
             if (!w.shifts.length) h += '<div style="color:var(--mut);font-size:13px;padding:8px 4px;">Смен пока нет</div>';
-            else h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);"><span></span><span style="text-align:right;">смена</span><span style="text-align:right;">отдых</span><span></span></div>`;
             w.shifts.forEach((s, si) => { h += jShiftRow(wi, si, w, isCur); });
             h += '</div>';
         }
