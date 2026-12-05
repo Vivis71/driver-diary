@@ -490,7 +490,7 @@ function render(){
     if (vz === null) vt.innerHTML = '<span class="mut">Виза: дата не указана</span>';
     else {
       var vc = left <= 30 ? '#f0707a' : left <= 60 ? '#f5a524' : '#a3acc2';
-      vt.innerHTML = 'Виза до <b>' + fmtY(vz) + '</b> · <span style="color:' + vc + '">' + (left < 0 ? 'закончилась' : left === 0 ? 'последний день' : 'осталось ' + left + ' дн.') + '</span>';
+      vt.innerHTML = '<span style="white-space:nowrap">Виза до <b>' + fmtY(vz) + '</b></span><br><span style="white-space:nowrap;color:' + vc + '">' + (left < 0 ? 'закончилась' : left === 0 ? 'последний день' : 'осталось ' + left + ' дн.') + '</span>';
     }
     $('bVisa').textContent = vz === null ? 'Указать' : 'Изменить';
     $('lgVisa').classList.toggle('hidden', vz === null);
