@@ -63,6 +63,7 @@
 .msum{margin-top:8px;padding:8px 10px;background:var(--inner);border-radius:10px;display:flex;justify-content:space-between;align-items:baseline}
 .est{font-size:12px;color:var(--mut);margin:5px 2px 0;min-height:16px}
 .est.ap{color:var(--acc)}
+.est .eur{color:var(--blue);font-weight:600}
 .lg{display:flex;gap:10px;justify-content:flex-end;font-size:11px;color:var(--mut);padding:0 4px 4px}
 .mbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--inner)}
 .eur{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px 0}
@@ -367,7 +368,7 @@ function openAdd(){
       if (!g){ el.className = 'est ap'; el.textContent = 'Нет сети: курс подтянется позже'; return; }
       var e = Math.round(cents / g.x);
       el.className = 'est' + (g.ap ? ' ap' : '');
-      el.textContent = '≈ ' + money(e) + ' € · ' + (g.ap ? 'курс неточный, уточнится позже' : '1 € = ' + fmtRate(g.x) + ' ' + curLab(cur) + ' · ' + g.src + ' ' + fmtDay(g.rd));
+      el.innerHTML = '<span class="eur">≈ ' + money(e) + ' €</span> · ' + esc(g.ap ? 'курс неточный, уточнится позже' : '1 € = ' + fmtRate(g.x) + ' ' + curLab(cur) + ' · ' + g.src + ' ' + fmtDay(g.rd));
     });
   }
   function upd(){
