@@ -97,6 +97,16 @@ function buildTimeline(over){
   var vacSet = new Set();
   vac.forEach(function(v){ for (var x = v.s; x <= v.e; x++) vacSet.add(x); });
   var vacWarn = vac.map(function(v){ for (var x = v.s; x <= v.e; x++){ if (st.get(x) === 'w') return true; } return false; });
+  // после даты окончания визы график не строим: заезд после визы заранее не известен
+  // (только пока текущая каденция началась не позже визы; если после визы уже начата новая — дата визы устарела, дни между каденциями остаются «дома»)
+  if (okDate(sch.visaEnd) && cad[cad.length - 1].s <= dn(sch.visaEnd)){
+    var vz = dn(sch.visaEnd);
+    st.forEach(function(_, x){ if (x > vz) st.delete(x); });
+    blocks = blocks.filter(function(b){ return b.s <= vz; }).map(function(b){ return b.e > vz ? {t:b.t, s:b.s, e:vz, f:b.f} : b; });
+    if (pending && pending.n > vz) pending = null;
+    // дни после визы, которые уже наступили, — «дома» (отпуск поверх них показывается как отпуск); будущие остаются пустыми
+    if (T > vz){ for (var hx = vz + 1; hx <= T; hx++) st.set(hx, 'h'); blocks.push({t:'h', s:vz + 1, e:T, f:false}); }
+  }
   return {empty:false, st:st, blocks:blocks, vacSet:vacSet, vacWarn:vacWarn, applied:applied, pending:pending};
 }
 function dayStatus(tl, x){ return tl.vacSet.has(x) ? 'v' : (tl.st.get(x) || ''); }
@@ -126,8 +136,20 @@ function overFrom(withPreview){
 function activeOver(){ return overFrom(true); }
 
 
+// защита от битых данных (например, из повреждённой копии): числа вахты 1–12, даты только вида ГГГГ-ММ-ДД в 2000–2100
+function okDate(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && +s.slice(0,4) >= 2000 && +s.slice(0,4) <= 2100 && !isNaN(dn(s)); }
+function okNum(n, d){ n = parseInt(n, 10); return (n >= 1 && n <= 12) ? n : d; }
+function clean(s){
+  var c = Object.assign({}, s);
+  c.visaEnd = okDate(s.visaEnd) ? s.visaEnd : null;
+  c.work = okNum(s.work, 4); c.home = okNum(s.home, 2);
+  c.cadences = (s.cadences || []).filter(function(x){ return x && okDate(x.start); }).map(function(x){ return {start:x.start, end: okDate(x.end) ? x.end : null}; });
+  c.vacations = (s.vacations || []).filter(function(x){ return x && okDate(x.start) && okDate(x.end) && x.end >= x.start; });
+  c.edits = (s.edits || []).filter(function(x){ return x && okDate(x.d); });
+  return c;
+}
 function setCtx(schedule, dayName) {
-  sch = schedule;
+  sch = clean(schedule);
   W = DAYS[dayName] !== undefined ? DAYS[dayName] : 6;
 }
 function normalized(schedule) {
@@ -142,7 +164,7 @@ window.Plan = {
   EDIT_WIN: EDIT_WIN,
   dayStatus: dayStatus,
   whereNow: whereNow,
-  overFrom: function (schedule, pv) { sch = schedule; preview = pv || null; var r = overFrom(!!pv); preview = null; return r; },
+  overFrom: function (schedule, pv) { sch = clean(schedule); preview = pv || null; var r = overFrom(!!pv); preview = null; return r; },
   buildTimeline: function (schedule, dayName, over) { setCtx(schedule, dayName); return buildTimeline(over); }
 };
 /* для главной страницы: расчёт по сохранённому графику, без просмотра */

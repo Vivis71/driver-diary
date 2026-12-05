@@ -207,6 +207,7 @@ function yearOfN(n){ return new Date(n * DAY).getUTCFullYear(); }
 function cadInYear(c, year){ return yearOfN(dn(c.start)) === year; }
 function vacInYear(v, year){ return yearOfN(dn(v.start)) <= year && yearOfN(dn(v.end)) >= year; }
 function selYear(){ return parseInt($('yearSel').value, 10); }
+function badYear(v){ var y = parseInt(String(v).slice(0, 4), 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || y < 2000 || y > 2100){ toast('Год должен быть от 2000 до 2100'); return true; } return false; }
 function openCadList(){
   var year = selYear();
   var list = sch.cadences.filter(function(c){ return cadInYear(c, year); });
@@ -254,6 +255,7 @@ function openStart(defIso){
     '<label class="lab" for="f1">Дата заезда</label><input type="date" id="f1" value="'+def+'">',
     [{text:'Сохранить', cls:'main', fn:function(){
       var v = $('f1').value; if (!v){ toast('Выберите дату'); return false; }
+      if (badYear(v)) return false;
       var n = dn(v);
       sch.cadences = sch.cadences.filter(function(c){ return c.start !== v; });
       sch.cadences.push({start:v, end:null});
@@ -275,6 +277,7 @@ function openEnd(defIso){
     '<label class="lab" for="f1">Последний рабочий день</label><input type="date" id="f1" value="'+(defIso || iso(todayN()))+'"><div class="mut" id="endFor" style="margin-top:8px"></div>',
     [{text:'Сохранить', cls:'main', fn:function(){
       var v = $('f1').value; if (!v){ toast('Выберите дату'); return false; }
+      if (badYear(v)) return false;
       var c = pick(v);
       if (!c){ toast('Нет каденции, начатой до этой даты'); return false; }
       c.end = v;
@@ -296,6 +299,7 @@ function openVac(){
     [{text:'Сохранить', cls:'main', fn:function(){
       var a = $('f1').value, b = $('f2').value;
       if (!a || !b){ toast('Укажите обе даты'); return false; }
+      if (badYear(a) || badYear(b)) return false;
       if (b < a){ toast('Конец раньше начала'); return false; }
       var clash = sch.vacations.some(function(v){ return a <= v.end && b >= v.start; });
       if (clash){ toast('Пересекается с другим отпуском'); return false; }
@@ -365,6 +369,7 @@ function addEdit(k, d){
 }
 function applyShift(mode, saveIt){
   var v = $('f1').value; if (!v){ toast('Выберите дату'); return false; }
+  if (badYear(v)) return false;
   var k = mode === 'end' ? 'end' : 'arr';
   if (saveIt){ addEdit(k, v); preview = null; save(); toast('✅ Применено'); }
   else { preview = {k:k, d:v}; }
@@ -381,6 +386,7 @@ function openVisa(){
   var btns = [{text:'Сохранить', cls:'main', fn:function(){
     var v = $('f1').value;
     if (!v){ toast('Укажите дату'); return false; }
+    if (badYear(v)) return false;
     sch.visaEnd = v; save(); render(); toast('✅ Виза до ' + fmtY(dn(v)));
   }}];
   if (cur) btns.push({text:'Убрать', cls:'out', fn:function(){ delete sch.visaEnd; save(); render(); toast('Дата визы убрана'); }});
