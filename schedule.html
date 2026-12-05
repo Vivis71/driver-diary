@@ -257,12 +257,24 @@ function openStart(defIso){
       var v = $('f1').value; if (!v){ toast('Выберите дату'); return false; }
       if (badYear(v)) return false;
       var n = dn(v);
-      sch.cadences = sch.cadences.filter(function(c){ return c.start !== v; });
-      sch.cadences.push({start:v, end:null});
-      sch.cadences.sort(function(a,b){ return a.start < b.start ? -1 : 1; });
-      sch.edits = sch.edits.filter(function(x){ return !(x.k === 'arr' && Math.abs(dn(x.d) - n) <= EDIT_WIN); });
-      save(); render();
-      toast('✅ Каденция начата: '+fmtY(n) + (wd(n) !== W ? ' · график выровнен по дню заезда' : ''));
+      function commit(){
+        sch.cadences = sch.cadences.filter(function(c){ return c.start !== v; });
+        sch.cadences.push({start:v, end:null});
+        sch.cadences.sort(function(a,b){ return a.start < b.start ? -1 : 1; });
+        sch.edits = sch.edits.filter(function(x){ return !(x.k === 'arr' && Math.abs(dn(x.d) - n) <= EDIT_WIN); });
+        save(); render();
+        toast('✅ Каденция начата: '+fmtY(n) + (wd(n) !== W ? ' · график выровнен по дню заезда' : ''));
+      }
+      // накануне по графику ещё идёт работа (прошлая каденция не закрыта или новая внутри неё) — уточняем
+      var tl0 = buildTimeline(overFrom(false)), blk0 = null;
+      if (!tl0.empty && !sch.cadences.some(function(c){ return c.start === v; })){
+        tl0.blocks.forEach(function(b){ if (b.t === 'w' && b.s <= n - 1 && b.e >= n - 1) blk0 = b; });
+      }
+      if (blk0){
+        askConfirm('Прошлая работа по графику идёт до ' + fmtY(blk0.e) + '. Начать новую каденцию с ' + fmtY(n) + '? Прошлая закончится днём раньше.', commit);
+        return false;
+      }
+      commit();
     }}, {text:'Отмена'}]);
 }
 function openEnd(defIso){

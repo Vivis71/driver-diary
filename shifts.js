@@ -283,6 +283,8 @@ function renderJournal() {
         if (open) {
             h += `<div style="padding:0 8px 6px;">`;
             h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;align-items:center;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;"><span style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--mut);">${cnt}</span><span style="text-align:right;color:var(--acc);">смена</span><span style="text-align:right;color:var(--in);">отдых</span><span></span></div>`;
+            // вахта по графику уже закончилась, а последняя смена не закрыта — напоминание
+            if (isCur) { const lb = w.shifts[w.shifts.length - 1], br = weekBlock(w); if (lb && !lb.end && br && br.T > br.blk.e) h += `<div style="margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--yellow);border-radius:10px;font-size:12px;color:var(--yellow);">Смена с ${noYearStr(lb.start)} не закрыта, а вахта по графику закончилась. Укажите конец смены (карандаш у смены).</div>`; }
             if (!w.shifts.length) h += '<div style="color:var(--mut);font-size:13px;padding:8px 4px;">Смен пока нет</div>';
             w.shifts.forEach((s, si) => { h += jShiftRow(wi, si, w, isCur); });
             h += '</div>';

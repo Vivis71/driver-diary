@@ -127,11 +127,68 @@
         }).catch(function () { showToast('❌ Не удалось создать копию (нужно защищённое соединение)'); });
     };
 
+    /* ---------- проверка и очистка данных из копии: битые записи пропускаем, остальное восстанавливаем ---------- */
+    var bad = 0;
+    function dtOk(s) {   // «ДД.ММ.ГГГГ ЧЧ:ММ», год 2000–2100
+        var m = /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/.exec(typeof s === 'string' ? s : '');
+        return !!m && +m[3] >= 2000 && +m[3] <= 2100 && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31 && +m[4] <= 23 && +m[5] <= 59;
+    }
+    function isoOk(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && +s.slice(0, 4) >= 2000 && +s.slice(0, 4) <= 2100 && !isNaN(Date.parse(s)); }
+    function num112(n, d) { n = parseInt(n, 10); return (n >= 1 && n <= 12) ? n : d; }
+    function cleanProfile(p) {
+        var c = Object.assign({}, p);
+        var DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+        if (DAYS.indexOf(c.day) < 0) { c.day = 'Суббота'; }
+        if (typeof c.dest !== 'string' || !c.dest.trim()) c.dest = 'Warszawa';
+        // журнал смен
+        var weeks = Array.isArray(c.weeks) ? c.weeks : [];
+        if (!Array.isArray(c.weeks)) delete c.weeks; else {
+            c.weeks = weeks.filter(function (w) { var ok = w && dtOk(w.start); if (!ok) bad++; return ok; }).map(function (w) {
+                var sh = Array.isArray(w.shifts) ? w.shifts : [];
+                return {
+                    start: w.start, end: dtOk(w.end) ? w.end : null,
+                    shifts: sh.filter(function (x) { var ok = x && dtOk(x.start); if (!ok) bad++; return ok; })
+                        .map(function (x) { return { start: x.start, end: dtOk(x.end) ? x.end : null }; })
+                };
+            });
+        }
+        // график
+        if (c.schedule && typeof c.schedule === 'object') {
+            var s = Object.assign({}, c.schedule);
+            s.work = num112(s.work, 4); s.home = num112(s.home, 2);
+            function arr(a, f) { return (Array.isArray(a) ? a : []).filter(function (x) { var ok = x && f(x); if (!ok) bad++; return ok; }); }
+            s.cadences = arr(s.cadences, function (x) { return isoOk(x.start); }).map(function (x) { return { start: x.start, end: isoOk(x.end) ? x.end : null }; });
+            s.vacations = arr(s.vacations, function (x) { return isoOk(x.start) && isoOk(x.end) && x.end >= x.start; }).map(function (x) { return { start: x.start, end: x.end }; });
+            s.edits = arr(s.edits, function (x) { return (x.k === 'end' || x.k === 'arr') && isoOk(x.d); }).map(function (x) { return { k: x.k, d: x.d }; });
+            if (s.visaEnd !== undefined && !isoOk(s.visaEnd)) { delete s.visaEnd; bad++; }
+            if (!s.vacLimits || typeof s.vacLimits !== 'object') s.vacLimits = {};
+            c.schedule = s;
+        } else delete c.schedule;
+        // ночной период
+        if (c.night) {
+            var t = /^\d{2}:\d{2}$/;
+            if (!(c.night && t.test(c.night.from) && t.test(c.night.to))) { delete c.night; bad++; }
+        }
+        // дни пребывания
+        if (c.yearsData && typeof c.yearsData === 'object') {
+            Object.keys(c.yearsData).forEach(function (y) {
+                var d = c.yearsData[y];
+                if (!d || typeof d !== 'object') { delete c.yearsData[y]; bad++; return; }
+                if (!Array.isArray(d.events)) d.events = [];
+                d.events = d.events.filter(function (e) { var ok = e && typeof e.action === 'string' && typeof e.date === 'string'; if (!ok) bad++; return ok; });
+            });
+        } else delete c.yearsData;
+        return c;
+    }
+
     window.restoreFullBackup = function (b) {
+        if (!b || typeof b !== 'object') { showToast('❌ Файл повреждён.'); return; }
+        bad = 0;
+        if (Array.isArray(b.profiles)) b.profiles = b.profiles.filter(function (p) { return p && typeof p === 'object' && typeof p.fname === 'string' && typeof p.lname === 'string'; }).map(cleanProfile);
         var ok = Array.isArray(b.profiles) && b.profiles.length > 0 && b.profiles.every(function (p) { return p && p.fname && p.lname; });
         if (!ok) { showToast('❌ В файле нет данных профилей.'); return; }
-        var when = ''; try { when = ' от ' + fmt(new Date(b.savedAt).getTime()); } catch (e) {}
-        if (!confirm('Восстановить все данные из копии' + when + ' (профилей: ' + b.profiles.length + ')?\nТекущие данные на этом телефоне будут заменены.')) return;
+        var when = ''; try { var sv = new Date(b.savedAt).getTime(); if (!isNaN(sv)) when = ' от ' + fmt(sv); } catch (e) {}
+        if (!confirm('Восстановить все данные из копии' + when + ' (профилей: ' + b.profiles.length + ')?' + (bad ? '\n\nВ файле найдено некорректных записей: ' + bad + ' — они будут пропущены.' : '') + '\nТекущие данные на этом телефоне будут заменены.')) return;
         try {
             localStorage.setItem(K_PROF, JSON.stringify(b.profiles));
             var i = parseInt(b.activeIndex, 10); if (isNaN(i) || i < 0 || i >= b.profiles.length) i = 0;
