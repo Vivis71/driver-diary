@@ -63,7 +63,7 @@ body{background:radial-gradient(120% 55% at 50% 0%,var(--bg2) 0%,var(--bg1) 55%,
   box-shadow:var(--hi);
 }
 .btn.plain{background:rgba(255,255,255,.03) !important;box-shadow:none}
-.btn.main{
+.btn.main,.addb{
   background:var(--grad-pri) !important;
   box-shadow:0 0 16px rgba(245,165,36,.4),inset 0 1px 0 rgba(255,255,255,.35);
 }
@@ -171,3 +171,6 @@ input[type=date]{background:rgba(12,16,34,.5) !important;border-color:var(--line
 .gearbtn:active{transform:translateY(1px);box-shadow:var(--hi) !important}
 .gearbtn svg{width:22px !important;height:22px !important;stroke:currentColor !important}
 .gearbtn.pig svg{width:28px !important;height:28px !important}
+
+/* «Добавить» в доходах — та же янтарная кнопка, что «Добавить чек»: шрифт, рамка, цвет текста */
+.addb{font-weight:600 !important;border:1.5px solid var(--acc) !important;color:#1f1300 !important;font-size:15px}
