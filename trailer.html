@@ -20,7 +20,10 @@ input.txt:focus{outline:none;border-color:var(--acc)}
 .stb.yellow{color:var(--yellow)}
 .stb.red{color:var(--red)}
 .stb .bx{width:26px;height:26px;border-radius:7px;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:inherit}
-.stb.on .bx{background:currentColor}
+.stb.on .bx{background:currentColor;box-shadow:0 0 10px color-mix(in srgb,currentColor 45%,transparent)}
+.stb.green.on .bx{box-shadow:0 0 10px rgba(63,191,138,.45)}
+.stb.yellow.on .bx{box-shadow:0 0 10px rgba(251,191,36,.45)}
+.stb.red.on .bx{box-shadow:0 0 10px rgba(240,112,122,.45)}
 .stb.on .bx::after{content:"✓";color:#10110f}
 .seg.has .stb:not(.on){opacity:.55}
 .g{display:grid;grid-template-columns:minmax(0,1fr) 52px 42px 32px;gap:8px;align-items:center;padding:5px 0;padding:clamp(3px,calc((100dvh - 654px) / 10),8px) 0;border-top:1px solid var(--line)}

@@ -174,3 +174,5 @@ input[type=date]{background:rgba(12,16,34,.5) !important;border-color:var(--line
 
 /* «Добавить» в доходах — та же янтарная кнопка, что «Добавить чек»: шрифт, рамка, цвет текста */
 .addb{font-weight:600 !important;border:1.5px solid var(--acc) !important;color:#1f1300 !important;font-size:15px}
+.gearbtn.on{color:var(--acc) !important;border-color:var(--acc) !important}
+.gearbtn{text-decoration:none !important;font-size:22px}
