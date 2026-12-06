@@ -510,10 +510,11 @@ function render(){
 
   // календарь
   var host = $('cal'); host.innerHTML = '';
-  // вид: «short» — пара месяцев с текущим и два следующих; «full» — весь год и два месяца следующего
+  // вид: «short» — текущая пара месяцев и следующая; «full» — весь год
   var calView = 'short'; try { calView = localStorage.getItem('sch_calview') === 'full' ? 'full' : 'short'; } catch(e){}
   var nowD = wNow(), curY = nowD.getFullYear(), curM = nowD.getMonth();
-  var m0 = 0, m1 = 14;
+  // «кратко»: пара месяцев с текущим и следующая пара (через Новый год тоже); «весь год»: январь–февраль следующего года добавляем только осенью (ноябрь–декабрь) текущего года
+  var m0 = 0, m1 = (year === curY && curM >= 10) ? 14 : 12;
   if (calView === 'short'){ m0 = (year === curY) ? curM - (curM % 2) : 0; m1 = Math.min(14, m0 + 4); }
   var cm = $('calMode');
   cm.textContent = calView === 'short' ? 'Весь год ›' : '‹ Кратко';
