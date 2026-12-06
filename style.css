@@ -164,3 +164,10 @@ input[type=date]{background:rgba(12,16,34,.5) !important;border-color:var(--line
 .pz{position:relative;display:flex;align-items:center;justify-content:center;padding:22px 6px;border-radius:14px;border:1px solid var(--line-strong,#454d6b);background:#1c2030;color:#a3acc2;font-size:19px;font-weight:600;cursor:pointer}
 .pz input{position:absolute;opacity:0;pointer-events:none}
 .pz:has(input:checked){background:linear-gradient(180deg,rgba(63,191,138,.34),rgba(63,191,138,.14));border-color:rgba(63,191,138,.6);color:#9be8c6}
+.pz.on{background:linear-gradient(180deg,rgba(63,191,138,.34),rgba(63,191,138,.14));border-color:rgba(63,191,138,.6);color:#9be8c6}
+
+/* кнопки-значки в шапках (шестерёнка, копилка): одинаковый размер, рельеф и яркость на всех страницах */
+.gearbtn{width:40px !important;height:40px !important;border-radius:12px !important;border:1px solid var(--line-strong) !important;background:var(--grad-btn) !important;color:#d3d8e6 !important;box-shadow:var(--hi),0 2px 6px rgba(0,0,0,.35) !important;display:flex !important;align-items:center;justify-content:center;padding:0 !important;flex-shrink:0;cursor:pointer}
+.gearbtn:active{transform:translateY(1px);box-shadow:var(--hi) !important}
+.gearbtn svg{width:22px !important;height:22px !important;stroke:currentColor !important}
+.gearbtn.pig svg{width:28px !important;height:28px !important}

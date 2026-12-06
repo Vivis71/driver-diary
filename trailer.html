@@ -77,7 +77,7 @@ input.txt:focus{outline:none;border-color:var(--acc)}
     <div class="cap" style="margin-top:12px">Состояние</div>
     <div class="seg">
       <button class="stb green" data-state="czysta"><span class="bx"></span>Чистый</button>
-      <button class="stb yellow" data-state="po"><span class="bx"></span><span>Грязный:<br>после палет</span></button>
+      <button class="stb yellow" data-state="po"><span class="bx"></span><span>Грязный:<br>после паллет</span></button>
       <button class="stb red" data-state="krew"><span class="bx"></span><span>Грязный:<br>пятна крови</span></button>
     </div>
   </div>
@@ -141,9 +141,9 @@ input.txt:focus{outline:none;border-color:var(--acc)}
 <script>
 const ITEMS = [
   {id:'haki', label:'Хаки', pl:'Haki'},
-  {id:'h1',   label:'H1 палеты', pl:'H1'},
+  {id:'h1',   label:'H1 паллеты', pl:'H1'},
   {id:'e2',   label:'E2 боксы', pl:'E2'},
-  {id:'euro', label:'Европалеты', pl:'Europlt'},
+  {id:'euro', label:'Европаллеты', pl:'Europlt'},
   {id:'tyczki', label:'Распорные штанги', pl:'Tyczki'}
 ];
 const STATES = {czysta:'czysta', po:'brudna (po paletach)', krew:'brudna (plamy krwi)'};
@@ -331,7 +331,7 @@ function copyText(text){
 $('make').onclick = () => {
   if(!S.num){ toast('⚠️ Введите номер прицепа'); return; }
   if(!S.state){
-    toast('⚠️ Выберите состояние: чистый, грязный после палет или пятна крови');
+    toast('⚠️ Выберите состояние: чистый, грязный после паллет или пятна крови');
     const sg = document.querySelector('.seg'); sg.scrollIntoView({block:'center', behavior:'smooth'});
     sg.style.outline = '2px solid var(--red)'; sg.style.outlineOffset = '4px'; sg.style.borderRadius = '12px';
     setTimeout(() => { sg.style.outline = ''; }, 2200);

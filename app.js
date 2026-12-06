@@ -552,16 +552,24 @@
             return Promise.resolve(fallback());
         }
 
+        // выбор паузы не зависит от :has() и от нативных radio: на старых браузерах/WebView они не показывали и не принимали выбор
+        let pauseVal = '45';
+        function pickPause(el) {
+            const inp = el.querySelector('input'); if (!inp) return;
+            pauseVal = inp.value;
+            document.querySelectorAll('#pauseModal .pz').forEach(x => x.classList.toggle('on', x === el));
+            inp.checked = true;
+        }
         function openPauseModal() { 
             if (!userProfile || !userProfile.weekStart) { showToast('⚠️ Неделя не начата', 3500); return; }
+            pickPause(document.querySelector('#pauseModal .pz input[value="45"]').parentNode);
             document.getElementById('pauseModal').classList.remove('hidden'); 
         }
         
         function closePauseModal(ok) {
             document.getElementById('pauseModal').classList.add('hidden');
             if(ok) {
-                const checkedRadio = document.querySelector('input[name="modal_pause"]:checked');
-                const val = checkedRadio ? checkedRadio.value : '45';
+                const val = pauseVal;
                 
                 let baseDate = new Date(nowW());
                 if (userProfile && userProfile.weekStart) {

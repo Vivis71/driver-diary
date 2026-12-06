@@ -432,6 +432,7 @@ function renderShiftInfo() {
     ensureWeeks(userProfile);
     syncLegacy(userProfile);
     const noYear = noYearStr;
+    const noYearW = t => { const m = parseDT(t); return (m !== null ? JWD[new Date(m).getDay()] + ' ' : '') + noYearStr(t); };
     const weekInfo = document.getElementById('displayWeekStart');
     if (userProfile.weekStart) {
         const parts = userProfile.weekStart.split(' ');
@@ -444,11 +445,11 @@ function renderShiftInfo() {
         const closed = weekClosedByCadence(cw) === true;
         if (closed) {
             const le = fmtDT(weekLastClosedEnd(cw));
-            weekInfo.innerHTML = `<span style="color:var(--mut);">Неделя: ${noYear(userProfile.weekStart)} → ${noYear(le)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Каденция закончилась, неделя завершена</span>`;
+            weekInfo.innerHTML = `<span style="color:var(--mut);">Неделя: ${noYearW(userProfile.weekStart)} → ${noYearW(le)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Каденция закончилась, неделя завершена</span>`;
         } else if (weekPast144(cw, nowW())) {
-            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYear(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYear(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
+            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYearW(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYearW(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
         } else {
-            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYear(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYear(endStr)}</span>`;
+            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYearW(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYearW(endStr)}</span>`;
         }
     } else {
         weekInfo.innerText = "Неделя: не начата";
