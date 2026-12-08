@@ -111,7 +111,7 @@ function fmtDate(s){ var p = s.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
 function sym(c){ for (var i = 0; i < CURS.length; i++) if (CURS[i].c === c) return CURS[i].s; return c; }
 function lab(c){ for (var i = 0; i < CURS.length; i++) if (CURS[i].c === c) return CURS[i].l; return c; }
 function whole(cents){ return Math.round(cents/100).toLocaleString('ru-RU'); }
-function mKeyOf(date, back){ var y = +date.slice(0,4), m = +date.slice(5,7) - 1 - back; while (m < 0){ m += 12; y--; } return y + '-' + pad2(m + 1); }
+function mKeyOf(date, back){ var y = +date.slice(0,4), m = +date.slice(5,7) - 1 - back; while (m < 0){ m += 12; y--; } while (m > 11){ m -= 12; y++; } return y + '-' + pad2(m + 1); }
 
 /* ---------- хранилище: профиль, как и в кошельке ---------- */
 var profiles = [], idx = 0, prof = null, W = null;
