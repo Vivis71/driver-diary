@@ -24,6 +24,7 @@ body{font-size:15px}
 .mh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .mn{font-size:15px}
 .mn i{font-style:normal;color:var(--mut);font-size:13px;margin-left:6px}
+.mn .mdays{font-size:11.5px;color:var(--mut);margin-left:6px;white-space:nowrap}
 .am{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .am b{font-size:16px;font-weight:600}
 .am small{color:#6fb3e6;font-size:12.5px;margin-left:5px}
@@ -97,6 +98,7 @@ body{font-size:15px}
 <div id="toast"></div>
 
 <script src="common.js"></script>
+<script src="plan.js"></script>
 <script>
 var CURS = [{c:'EUR', s:'€', l:'EUR'}, {c:'PLN', s:'zł', l:'zł'}, {c:'BYN', s:'Br', l:'BYN'}];
 var MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -311,8 +313,25 @@ function openAdd(){
 /* ---------- отрисовка ---------- */
 var now0 = new Date(), curYear = now0.getFullYear(), curMonth = now0.getMonth() + 1;
 var yr = curYear, openM = null;
+/* дни за прошедший месяц из графика: рабочие (по каденциям) и отпускные; для месяцев без данных графика подпись не показываем */
+function monthDays(tl, key){
+  var sch = prof && prof.schedule; if (!sch || !tl) return null;
+  var y = +key.slice(0,4), m = +key.slice(5,7) - 1;
+  var first = Math.round(Date.UTC(y, m, 1) / DAY), last = Math.round(Date.UTC(y, m + 1, 0) / DAY);
+  if (last >= dn(todayIso())) return null;                      // месяц ещё не закончился
+  var vac = (sch.vacations || []).filter(function(v){ return v && v.start && v.end; }).map(function(v){ return [dn(v.start), dn(v.end)]; });
+  var w = 0, v = 0;
+  for (var x = first; x <= last; x++){
+    if (vac.some(function(r){ return x >= r[0] && x <= r[1]; })) v++;
+    else if (!tl.empty && tl.st.get(x) === 'w') w++;
+  }
+  var tracked = !tl.empty && (sch.cadences || []).some(function(c){ return c && c.start && dn(c.start) <= last; });
+  if (!tracked && !v) return null;
+  return '<span class="mdays">(' + w + ' д' + (v ? ' + ' + v + ' отп.' : '') + ')</span>';
+}
 function render(){
   var o = opts(), showCmp = o.cmp && o.cmp !== o.cur, unk = false;
+  var tlM = null; try { if (prof.schedule && window.planTimeline) tlM = window.planTimeline(prof.schedule, prof.day || 'Суббота'); } catch(e){}
   $('eye').innerHTML = hide ? EYE_OFF : EYE_ON;
   $('eye').classList.toggle('on', hide);
   $('yTxt').textContent = yr;
@@ -354,7 +373,7 @@ function render(){
     else {
       n++; tp += b.p; tc += b.c; if (b.cu || b.pu) unk = true;
       var isOpen = openM === key;
-      html += '<div class="m" data-k="' + key + '"><div class="mh"><span class="mn">' + MONTHS[m-1] + '<i>' + (isOpen ? '▾' : '▸') + '</i></span>'
+      html += '<div class="m" data-k="' + key + '"><div class="mh"><span class="mn">' + MONTHS[m-1] + (monthDays(tlM, key) || '') + '<i>' + (isOpen ? '▾' : '▸') + '</i></span>'
         + amtH(b.p, b.pu, b.c, b.cu, o, showCmp) + '</div>' + (isOpen ? subH(b.list) : '') + '</div>';
     }
     (oneM[m] || []).sort(function(x, y){ return x.d < y.d ? -1 : 1; }).forEach(function(e){
