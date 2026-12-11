@@ -76,6 +76,7 @@ body{font-size:15px}
 <div class="app">
   <div class="card row">
     <span style="display:flex;align-items:center;gap:12px"><a class="ib gearbtn" id="back" href="wallet.html" aria-label="Назад">←</a><span class="title">Доходы</span></span>
+    <span id="allT" style="margin-left:auto;margin-right:10px;text-align:right;font-size:12px;line-height:1.25;color:var(--muted,#8a94a6);white-space:nowrap"></span>
     <span style="display:flex;gap:8px">
       <button class="ib gearbtn" id="eye" aria-label="Скрыть суммы"></button>
       <button class="ib gearbtn" id="gear" aria-label="Настройки"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -335,6 +336,19 @@ function render(){
   $('eye').innerHTML = hide ? EYE_OFF : EYE_ON;
   $('eye').classList.toggle('on', hide);
   $('yTxt').textContent = yr;
+  (function(){
+    var tp = 0, tc = 0, bad = false;
+    W.income.forEach(function(e){
+      var p = conv(e, o.cur), c = showCmp ? conv(e, o.cmp) : null;
+      if (p === null) bad = true; else tp += p;
+      if (showCmp){ if (c === null) bad = true; else tc += c; }
+    });
+    var el = $('allT');
+    if (!W.income.length){ el.innerHTML = ''; return; }
+    el.title = 'Всего за всё время';
+    el.innerHTML = H(whole(tp) + ' ' + sym(o.cur)) + (bad ? ' *' : '')
+      + (showCmp ? '<br><span style="opacity:.8">' + H(whole(tc) + ' ' + sym(o.cmp)) + '</span>' : '');
+  })();
   var yearsAll = W.income.map(function(e){ return +ymOf(e).slice(0,4); });
   var minY = Math.min.apply(null, yearsAll.concat([curYear])), maxY = Math.max.apply(null, yearsAll.concat([curYear]));
   $('yPrev').disabled = yr <= minY; $('yNext').disabled = yr >= maxY;
