@@ -286,7 +286,7 @@ function openAdd(){
   }
   function fillMonths(){
     var sel = $('fm'), t = todayIso(), list = [];
-    for (var b = -1; b < 14; b++) list.push(mKeyOf(t, b));
+    for (var b = -1; b < 84; b++) list.push(mKeyOf(t, b));
     if (list.indexOf(month) < 0) list.push(month);
     list.sort().reverse();
     sel.innerHTML = list.map(function(k){ return '<option value="' + k + '"' + (k === month ? ' selected' : '') + '>' + MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0,4) + '</option>'; }).join('');
