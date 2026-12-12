@@ -487,7 +487,7 @@ function renderShiftInfo() {
     <!-- Журнал недель и смен -->
     <div id="journalModal" onclick="if(event.target===this)closeJournal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center;padding:12px;z-index:60;">
         <div style="background:#262b3d;border:1px solid #343a52;border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;"><span style="font-size:17px;font-weight:600;">Журнал</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><span style="font-size:17px;font-weight:600;">Журнал</span><button onclick="openRest()" class="gearbtn" aria-label="Недельный отдых" title="Недельный отдых"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v11"/><path d="M3 14h18"/><path d="M21 18v-8a2 2 0 0 0 -2 -2h-8v6"/><path d="M7 10m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></div>
             <div id="journalBody" style="overflow-y:auto;"></div>
             <button onclick="closeJournal()" style="margin-top:12px;border:1.5px solid #454d6b;background:transparent;color:#e9ecf4;border-radius:12px;padding:12px;font-size:14px;font-weight:600;">Закрыть</button>
         </div>

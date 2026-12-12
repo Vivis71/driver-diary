@@ -1,6 +1,6 @@
 /* Кнопка «Назад» телефона: сначала закрывает открытое окно (журнал, настройки и т.п.), и только потом выходит из приложения */
 (function () {
-    var OV = ['timeModal', 'flowModal', 'weekModal', 'pauseModal', 'kassaModal', 'profileSettingsModal', 'journalModal'];
+    var OV = ['timeModal', 'flowModal', 'restModal', 'weekModal', 'pauseModal', 'kassaModal', 'profileSettingsModal', 'journalModal'];
     function isOpen(el) {
         if (!el) return false;
         if (el.classList.contains('hidden')) return false;
