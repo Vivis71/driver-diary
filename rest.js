@@ -95,6 +95,8 @@
             var e = last ? parseDT(last.end) : ws;
             if (e === null) e = ws;
             out.st = 'pause';
+            out.limit = ws + 144 * H;
+            out.restStart = e;
             out.plan = plan(sc.debts, sc.prev, e);
         }
         return out;
@@ -114,18 +116,12 @@
     function dayDiff(a, b) { var x = new Date(a), y = new Date(b); return Math.round((new Date(y.getFullYear(), y.getMonth(), y.getDate()).getTime() - new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()) / DAY); }
     function restCard(m) {
         var pl = m.plan, h = '<div style="' + CARD + '"><div style="' + CAP + '">Недельный отдых</div>', first = true;
-        if (m.st === 'work') {
-            var left = m.limit - m.now;
-            h += row('Начать не позже', '<b style="font-size:16px;color:var(--txt);">' + wdt(m.limit) + '</b>' + sub(left > 0 ? 'через ' + span(left) : '<span style="color:' + RED.c + ';">срок прошёл</span>'), true);
-            first = false;
-        }
-        var hasComp = pl.all > 0;
-        if (pl.urgent > 0) {
-            h += row('Необходимо', chip(dur(pl.rec) + ' = 45:00 + ' + dur(pl.urgent), RED), first);
-        } else {
-            h += row('Минимум', chip(pl.needReg ? '45:00' : '24:00', pl.needReg ? GREEN : AMB), first);
-            if (hasComp) h += row('Рекомендуется', chip(dur(45 * H + pl.all) + ' = 45:00 + ' + dur(pl.all), BLUE), false);
-        }
+        var left = m.limit - m.now, hint;
+        if (m.st === 'work') hint = left > 0 ? 'через ' + span(left) : '<span style="color:' + RED.c + ';">срок прошёл</span>';
+        else hint = '';
+        h += row('Начать не позже', '<b style="font-size:16px;color:var(--txt);">' + wdt(m.limit) + '</b>' + (hint ? sub(hint) : ''), true);
+        first = false;
+        h += row('Минимум', chip(pl.needReg ? '45:00' : '24:00', pl.needReg ? GREEN : AMB), first);
         return h + '</div>';
     }
     function debtCard(debts, now) {
