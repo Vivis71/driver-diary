@@ -130,6 +130,7 @@ function startWeekNow() {
     userProfile.weeks.push({ start: now, end: null, shifts: [{ start: now, end: null }] });
     persistJournal();
     showToast(`✅ Неделя начата, смена открыта:\n${now}`);
+    if (typeof restAsk === 'function') setTimeout(restAsk, 1200);
 }
 // защита от двойного нажатия: повтор того же действия в течение 4 с игнорируется
 const jDeb = {};

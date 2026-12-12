@@ -22,10 +22,33 @@
         return d ? d + ' д ' + h + ' ч' : (h ? h + ' ч ' + mi + ' мин' : mi + ' мин');
     }
 
+    // Паузы внутри недели (между сменами), которые можно засчитать как возврат компенсации: «9 часов + хвост».
+    // Решение хранится в профиле (restPaid: [{k: время конца смены, d: 1|0}]).
+    function decisionOf(k) { var a = (userProfile && userProfile.restPaid) || []; for (var i = 0; i < a.length; i++) if (a[i].k === k) return a[i].d; return undefined; }
+    function innerPauses(w, debts, cands, closed) {
+        var sh = w.shifts || [];
+        for (var j = 0; j < sh.length - 1; j++) {
+            var a = parseDT(sh[j].end), b = parseDT(sh[j + 1].start);
+            if (a === null || b === null || b <= a) continue;
+            var L = b - a, pay = L - 9 * H;
+            if (pay <= 0 || !debts.length) continue;
+            var dec = decisionOf(sh[j].end);
+            if (dec === 0) continue;
+            var elig = debts.filter(function (d) { return d.from < a && a <= d.dl; }).sort(function (x, y) { return x.dl - y.dl; });
+            var chosen = [], tot = 0;
+            elig.forEach(function (d) { if (d.amt <= pay - tot) { tot += d.amt; chosen.push(d); } });
+            if (!chosen.length) continue;
+            if (dec === 1) { chosen.forEach(function (d) { debts.splice(debts.indexOf(d), 1); }); }
+            else if (closed) cands.push({ key: sh[j].end, start: a, end: b, L: L, amt: tot });
+        }
+    }
+
     // Долги и последний недельный отдых по журналу
     function scan(W) {
-        var debts = [], prev = null;
-        for (var i = 0; i < W.length - 1; i++) {
+        var debts = [], prev = null, cands = [];
+        for (var i = 0; i < W.length; i++) {
+            innerPauses(W[i], debts, cands, i < W.length - 1);
+            if (i === W.length - 1) break;
             var a = W[i], b = W[i + 1];
             var e = parseDT(a.end); if (e === null) e = weekLastClosedEnd(a);
             var s = parseDT(b.start);
@@ -43,7 +66,7 @@
             }
             prev = { kind: kind, start: e, end: s, L: L };
         }
-        return { debts: debts, prev: prev };
+        return { debts: debts, prev: prev, cands: cands };
     }
 
     // Что нужно от следующего недельного отдыха, если его надо начать не позже limit
@@ -86,7 +109,7 @@
         var home = homeInfo(cur);
         markHome(sc.debts, home);
         var last = cur.shifts[cur.shifts.length - 1];
-        var out = { now: now, debts: sc.debts };
+        var out = { now: now, debts: sc.debts, cands: sc.cands };
         if (last && !last.end) {                       // неделя идёт: следующий отдых надо начать не позже 144 ч от начала недели
             out.st = 'work';
             out.limit = ws + 144 * H;
@@ -139,13 +162,46 @@
         });
         return h + '</div>';
     }
+    function candCard(m) {
+        if (!m.cands || !m.cands.length) return '';
+        var h = '<div style="' + CARD + '"><div style="' + CAP + '">Возврат компенсации?</div>';
+        m.cands.forEach(function (c, i) {
+            h += '<div style="' + (i ? 'border-top:1px solid #343a52;padding-top:10px;margin-top:10px;' : '') + '">'
+                + '<div style="font-size:14px;color:var(--txt);">Пауза <b>' + dur(c.L) + '</b></div>'
+                + sub(wdt(c.start) + ' → ' + wdt(c.end))
+                + '<div style="font-size:14px;color:var(--txt);margin:6px 0 8px;">Засчитать как возврат ' + dur(c.amt) + '?</div>'
+                + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+                + '<button data-k="' + c.key + '" data-d="1" style="border:1.5px solid ' + BLUE.c + ';background:' + BLUE.b + ';color:' + BLUE.c + ';border-radius:10px;padding:10px;font-size:14px;font-weight:600;">Засчитать</button>'
+                + '<button data-k="' + c.key + '" data-d="0" style="border:1.5px solid #454d6b;background:transparent;color:var(--mut);border-radius:10px;padding:10px;font-size:14px;font-weight:600;">Не засчитывать</button></div></div>';
+        });
+        return h + '</div>';
+    }
+    function setDecision(key, d) {
+        var a = userProfile.restPaid = (userProfile.restPaid || []).filter(function (x) { return x.k !== key; });
+        a.push({ k: key, d: d });
+        persistJournal();
+    }
     function render() {
         var m = model(), el = document.getElementById('restBody');
         el.innerHTML = m.st === 'none'
             ? '<div style="font-size:13px;color:var(--mut);padding:4px 2px;">В журнале пока нет недели.</div>'
-            : restCard(m) + debtCard(m.debts, m.now);
+            : candCard(m) + restCard(m) + debtCard(m.debts, m.now);
+        [].forEach.call(el.querySelectorAll('button[data-k]'), function (b) {
+            b.onclick = function () { try { setDecision(b.getAttribute('data-k'), +b.getAttribute('data-d')); } catch (e) {} render(); };
+        });
     }
 
+    // Вопрос при открытии новой недели: не была ли в прошлой неделе пауза, которую можно засчитать как возврат компенсации
+    window.restAsk = function () {
+        try {
+            var m = model(), c = m.cands && m.cands[0];
+            if (!c || typeof flowConfirm !== 'function') return;
+            flowConfirm('Возврат компенсации?', 'В прошлой неделе была пауза ' + dur(c.L) + '\n(' + wdt(c.start) + ' → ' + wdt(c.end) + ').\nЗасчитать её как возврат ' + dur(c.amt) + '?\n\nОтмена — решить позже в окне «Отдых».', 'Засчитать', function () {
+                setDecision(c.key, 1);
+                setTimeout(window.restAsk, 400);
+            });
+        } catch (e) {}
+    };
     window.restModel = model;
     window.openRest = function () { render(); document.getElementById('restModal').style.display = 'flex'; };
     window.closeRest = function () { document.getElementById('restModal').style.display = 'none'; };
