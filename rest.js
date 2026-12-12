@@ -83,9 +83,9 @@
         var now = nowW(), sc = scan(W), cur = W[n - 1];
         var ws = parseDT(cur.start);
         if (ws === null) return { st: 'none' };
-        var last = cur.shifts[cur.shifts.length - 1];
         var home = homeInfo(cur);
         markHome(sc.debts, home);
+        var last = cur.shifts[cur.shifts.length - 1];
         var out = { now: now, debts: sc.debts, prev: sc.prev, home: home };
         if (last && !last.end) {
             out.st = 'work';
@@ -98,81 +98,106 @@
         out.st = 'pause';
         out.restStart = e;
         out.L = Math.max(0, now - e);
-        if (out.L >= 24 * H) {
-            var kind = out.L >= 45 * H ? 'reg' : 'red';
-            var list = sc.debts.slice();
-            if (kind === 'red') list.push({ amt: 45 * H - out.L, dl: deadlineOf(e), from: e });
-            else {
-                var pay = out.L - 45 * H;
-                list.sort(function (x, y) { return x.dl - y.dl; });
-                list = list.filter(function (d) { if (d.amt <= pay) { pay -= d.amt; return false; } return true; });
-            }
-            markHome(list, home);
-            out.kind = kind;
-            out.newDebt = kind === 'red' ? 45 * H - out.L : 0;
-            out.after = list;
-            out.plan = plan(list, { kind: kind, start: e }, now + 144 * H);
+        out.minReg = !!(sc.prev && sc.prev.kind === 'red' && wkIdx(e) - wkIdx(sc.prev.start) <= 1);
+        out.min = out.minReg ? 45 * H : 24 * H;
+        var nh = 0; sc.debts.forEach(function (d) { if (!d.home) nh += d.amt; });
+        out.nh = nh;
+        out.withComp = 45 * H + nh;
+        out.urgentNow = plan(sc.debts, sc.prev, e).urgent > 0;
+        // что будет, если выехать сейчас (или сразу после минимума)
+        var dep = Math.max(now, e + out.min), Ld = dep - e;
+        var kind = Ld >= 45 * H ? 'reg' : 'red', list = sc.debts.map(function (d) { return d; });
+        if (kind === 'red') list.push({ amt: 45 * H - Ld, dl: deadlineOf(e), from: e, cur: true });
+        else {
+            var pay = Ld - 45 * H;
+            list.sort(function (x, y) { return x.dl - y.dl; });
+            list = list.filter(function (d) { if (d.amt <= pay) { pay -= d.amt; return false; } return true; });
         }
+        markHome(list, home);
+        out.dep = dep; out.depNow = (dep === now); out.kind = kind; out.after = list;
+        out.plan = plan(list, { kind: kind, start: e }, dep + 144 * H);
+        out.newDebt = kind === 'red' ? list[list.length - 1] : null;
         return out;
     }
 
     // ---------- оформление ----------
+    var GREEN = { c: '#4ade80', b: 'rgba(74,222,128,.15)' }, AMB = { c: '#f5a524', b: 'rgba(245,165,36,.16)' },
+        RED = { c: '#f87171', b: 'rgba(248,113,113,.16)' }, BLUE = { c: '#7aa2ff', b: 'rgba(122,162,255,.16)' }, GRAY = { c: '#a3acc2', b: 'rgba(163,172,194,.14)' };
     var CARD = 'background:#1c2030;border:1px solid #343a52;border-radius:12px;padding:12px 14px;margin-bottom:10px;';
-    var CAP = 'font-size:12px;color:var(--mut);margin-bottom:4px;';
+    var CAP = 'font-size:12px;color:var(--mut);margin-bottom:6px;';
     var BIG = 'font-size:22px;font-weight:600;color:var(--txt);line-height:1.2;';
-    var SML = 'font-size:12px;color:var(--mut);margin-top:3px;';
+    function chip(t, k) { return '<span style="display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:8px;background:' + k.b + ';color:' + k.c + ';white-space:nowrap;">' + t + '</span>'; }
     function row(a, b, first) {
-        return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;' + (first ? '' : 'border-top:1px solid #343a52;') + '">'
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;' + (first ? '' : 'border-top:1px solid #343a52;') + '">'
             + '<span style="font-size:14px;color:var(--txt);">' + a + '</span><span style="font-size:13px;color:var(--mut);text-align:right;">' + b + '</span></div>';
     }
-    function typeLine(pl) { return pl.needReg ? 'обычный, от 45:00' : 'можно сокращённый, от 24:00'; }
-    function nextCard(pl, hasDebts) {   // hasDebts — есть долги, которые надо возвращать в рейсе
-        var h = '<div style="' + CARD + '"><div style="' + CAP + '">Следующий недельный отдых</div>';
-        h += row('Вид', typeLine(pl), true);
-        if (pl.urgent > 0) {
-            h += '<div style="' + BIG + 'margin-top:6px;">от ' + dur(pl.rec) + '</div><div style="' + SML + '">45:00 + ' + dur(pl.urgent) + ' срочной компенсации</div>';
-        } else if (hasDebts) {
-            h += '<div style="' + BIG + 'margin-top:6px;">от ' + (pl.needReg ? '45:00' : '24:00') + '</div><div style="' + SML + 'color:var(--mut);">компенсацию можно вернуть позже</div>';
-        } else {
-            h += '<div style="' + BIG + 'margin-top:6px;">от ' + (pl.needReg ? '45:00' : '24:00') + '</div>';
-            if (!pl.needReg) h += '<div style="' + SML + '">недостача до 45:00 станет компенсацией</div>';
-        }
+    function note(t, k) { return '<div style="font-size:12px;line-height:1.4;margin-top:6px;color:' + (k ? k.c : 'var(--mut)') + ';">' + t + '</div>'; }
+    function dayDiff(a, b) { var x = new Date(a), y = new Date(b); return Math.round((new Date(y.getFullYear(), y.getMonth(), y.getDate()).getTime() - new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()) / DAY); }
+    // Приписка к новому долгу от сокращённой паузы
+    function newDebtNote(d, home) {
+        if (!d) return '';
+        return d.home ? note('При такой паузе добавится компенсация ' + dur(d.amt) + ' — закроется съездом домой.', GREEN)
+            : note('При такой паузе добавится компенсация ' + dur(d.amt) + ' до ' + wd(d.dl) + '.', AMB);
+    }
+    // «Следующий недельный отдых»: не позже / минимум / рекомендуется
+    function nextCard(pl, latest, caption, extra) {
+        var h = '<div style="' + CARD + '"><div style="' + CAP + '">Следующий недельный отдых' + (caption ? ' <span style="color:var(--mut);">· ' + caption + '</span>' : '') + '</div>';
+        h += '<div style="' + BIG + '">не позже ' + wdt(latest) + '</div>' + (extra || '');
+        h += row('Минимум', pl.needReg ? chip('45:00 · обычный', GREEN) : chip('24:00 · можно сокращённый', AMB), false);
+        if (pl.urgent > 0) h += row('Рекомендуется', chip(dur(pl.rec) + ' = 45:00 + ' + dur(pl.urgent), BLUE), false) + note('Плюс компенсация, чтобы успеть вернуть её в срок.', BLUE);
         return h + '</div>';
     }
     function debtCard(debts, now) {
         if (!debts.length) return '';
         var sorted = debts.slice().sort(function (x, y) { return x.dl - y.dl; });
-        var tot = 0; sorted.forEach(function (d) { if (!d.home) tot += d.amt; });
-        var h = '<div style="' + CARD + '"><div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="' + CAP + '">Компенсация</span>' + (tot > 0 ? '<span style="font-size:16px;font-weight:600;color:var(--txt);">' + dur(tot) + '</span>' : '') + '</div>';
+        var h = '<div style="' + CARD + '"><div style="' + CAP + '">Компенсация</div>';
         sorted.forEach(function (d, i) {
-            var late = d.dl < now, n = Math.round((new Date(new Date(d.dl).getFullYear(), new Date(d.dl).getMonth(), new Date(d.dl).getDate()).getTime() - new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate()).getTime()) / DAY);
-            var tail = late ? '<span style="color:var(--acc);">срок прошёл</span>' : (n <= 7 ? '<span style="color:var(--acc);">ещё ' + n + ' дн.</span>' : 'ещё ' + n + ' дн.');
-            if (d.home) { h += row('<span style="color:var(--mut);">' + dur(d.amt) + '</span>', 'закроется съездом домой<br>до ' + wd(d.dl), i === 0); return; }
-            h += row(dur(d.amt), 'до ' + wd(d.dl) + '<br>' + tail, i === 0);
+            var k, tail, n = dayDiff(now, d.dl);
+            if (d.home) { k = GREEN; tail = chip('закрывается съездом домой', GREEN) + '<div style="font-size:12px;color:var(--mut);margin-top:3px;">срок ' + wd(d.dl) + '</div>'; }
+            else if (d.dl < now) { k = RED; tail = chip('срок прошёл', RED) + '<div style="font-size:12px;color:var(--mut);margin-top:3px;">была до ' + wd(d.dl) + '</div>'; }
+            else { k = n <= 3 ? RED : n <= 7 ? AMB : BLUE; tail = chip('до ' + wd(d.dl), k) + '<div style="font-size:12px;color:var(--mut);margin-top:3px;">ещё ' + n + ' дн.</div>'; }
+            h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;' + (i ? 'border-top:1px solid #343a52;' : '') + '">'
+                + '<span style="font-size:18px;font-weight:600;color:var(--txt);"><span style="color:' + k.c + ';font-size:14px;">●</span> ' + dur(d.amt) + (d.cur ? '<div style="font-size:11px;font-weight:400;color:var(--mut);">эта пауза</div>' : '') + '</span>'
+                + '<span style="text-align:right;">' + tail + '</span></div>';
+        });
+        return h + '</div>';
+    }
+    // полоса прогресса паузы с метками 24 / 45 / с компенсацией
+    function bar(L, withComp, showComp) {
+        var max = Math.max(showComp ? withComp : 45 * H, 45 * H) * 1.04;
+        function pc(x) { return Math.min(100, x / max * 100); }
+        var col = L >= (showComp ? withComp : 1e18) ? BLUE : L >= 45 * H ? GREEN : L >= 24 * H ? AMB : GRAY;
+        var marks = [[24 * H, '24'], [45 * H, '45']];
+        if (showComp) marks.push([withComp, dur(withComp)]);
+        var h = '<div style="position:relative;height:10px;border-radius:5px;background:#262b3d;margin:12px 2px 24px;">'
+            + '<div style="position:absolute;left:0;top:0;bottom:0;width:' + pc(L) + '%;border-radius:5px;background:' + col.c + ';"></div>';
+        marks.forEach(function (m) {
+            h += '<div style="position:absolute;left:' + pc(m[0]) + '%;top:-3px;width:2px;height:16px;background:#8d96ae;"></div>'
+                + '<div style="position:absolute;left:' + pc(m[0]) + '%;top:16px;transform:translateX(-50%);font-size:11px;color:var(--mut);white-space:nowrap;">' + m[1] + '</div>';
         });
         return h + '</div>';
     }
     function render() {
         var m = model(), el = document.getElementById('restBody'), h = '';
-        if (m.st === 'none') h = '<div style="' + SML + 'padding:6px 2px;">В журнале пока нет недели.</div>';
+        if (m.st === 'none') h = note('В журнале пока нет недели.');
         else if (m.st === 'work') {
             var rest = m.limit - m.now;
-            h += '<div style="' + CARD + '"><div style="' + CAP + '">Недельный отдых начать не позже</div><div style="' + BIG + '">' + wdt(m.limit) + '</div>'
-                + '<div style="' + SML + '">' + (rest > 0 ? 'через ' + span(rest) + ' (144 часа от начала недели)' : '<span style="color:var(--acc);">срок прошёл</span> (144 часа от начала недели)') + '</div></div>';
-            h += nextCard(m.plan, m.plan.all > 0) + debtCard(m.debts, m.now);
+            h += nextCard(m.plan, m.limit, '', rest > 0 ? note('через ' + span(rest) + ' · 144 часа от начала недели') : note('срок прошёл · 144 часа от начала недели', RED));
+            h += debtCard(m.debts, m.now);
         } else {
-            h += '<div style="' + CARD + '"><div style="' + CAP + '">Пауза идёт</div><div style="' + BIG + '">' + dur(m.L) + '</div><div style="' + SML + '">с ' + wdt(m.restStart) + '</div>';
-            var t24 = m.restStart + 24 * H, t45 = m.restStart + 45 * H;
-            h += row('24:00', wdt(t24) + (m.L >= 24 * H ? ' ✓' : ''), false).replace('border-top:1px solid #343a52;', 'border-top:1px solid #343a52;margin-top:8px;');
-            h += row('45:00', wdt(t45) + (m.L >= 45 * H ? ' ✓' : ''), false) + '</div>';
-            if (m.plan) {
-                h += '<div style="' + CARD + '"><div style="' + CAP + '">Если выехать сейчас</div>'
-                    + row('Пауза', dur(m.L) + (m.kind === 'reg' ? ', обычная' : ', сокращённая'), true)
-                    + (m.newDebt ? row('Новая компенсация', dur(m.newDebt)) : '') + '</div>';
-                h += nextCard(m.plan, m.plan.all > 0) + debtCard(m.after, m.now);
-            } else {
-                h += debtCard(m.debts, m.now);
+            var showComp = m.nh > 0;
+            h += '<div style="' + CARD + '"><div style="' + CAP + '">Идёт недельный отдых с ' + wdt(m.restStart) + '</div><div style="' + BIG + '">' + dur(m.L) + '</div>'
+                + bar(m.L, m.withComp, showComp);
+            var tmin = m.restStart + m.min;
+            h += row('Минимум', chip(dur(m.min), m.minReg ? GREEN : AMB) + '<div style="font-size:12px;color:var(--mut);margin-top:3px;">не раньше ' + wdt(tmin) + (m.L >= m.min ? ' ✓' : '') + '</div>', true);
+            if (showComp) {
+                var tc = m.restStart + m.withComp;
+                h += row(m.urgentNow ? 'Рекомендуется' : 'С компенсацией', chip(dur(m.withComp), BLUE) + '<div style="font-size:12px;color:var(--mut);margin-top:3px;">не раньше ' + wdt(tc) + (m.L >= m.withComp ? ' ✓' : '') + '</div>', false);
             }
+            if (m.min < 45 * H) h += newDebtNote(m.kind === 'red' ? m.newDebt : null);
+            h += '</div>';
+            h += nextCard(m.plan, m.dep + 144 * H, m.depNow ? 'если выехать сейчас' : 'если выехать ' + wdt(m.dep));
+            h += debtCard(m.after, m.now);
         }
         el.innerHTML = h;
     }
