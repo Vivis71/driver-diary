@@ -8,7 +8,15 @@
     function two(n) { return String(n).padStart(2, '0'); }
     function hasData() { try { var p = JSON.parse(ls(K_PROF) || '[]'); return Array.isArray(p) && p.length > 0; } catch (e) { return false; } }
     function fmt(ms) { var d = new Date(ms); return two(d.getDate()) + '.' + two(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
-    function fileName() { var d = new Date(); return 'driver-diary_backup_' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.ddbak'; }
+    // имя файла: фамилия активного профиля + дата и время (две копии за день не совпадут); внутри копии всегда ВСЕ профили телефона
+    function fileName() {
+        var d = new Date(), nm = '';
+        try {
+            var p = JSON.parse(ls(K_PROF) || '[]'), i = parseInt(ls(K_IDX), 10); if (isNaN(i) || i < 0 || i >= p.length) i = 0;
+            nm = String((p[i] && p[i].lname) || '').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 8);
+        } catch (e) {}
+        return 'driver_' + (nm ? nm + '_' : '') + two(d.getFullYear() % 100) + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + '.ddbak';
+    }
 
     function buildJson() {
         var profs = [], tr = null, idx = parseInt(ls(K_IDX), 10);
