@@ -21,7 +21,8 @@
 .icobtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--bline);background:var(--btn);color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0}
 .x{width:30px;height:30px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--red);font-size:14px;cursor:pointer;padding:0;flex-shrink:0}
 .warn{color:#fbbf24;font-size:11px}
-.mo{background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:6px 6px 7px}
+.mo{position:relative;background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:6px 6px 7px}
+.mwd{position:absolute;top:6px;right:8px;font-size:11px;font-weight:700;color:var(--acc);opacity:.9}
 .mpl{font-size:11px;font-weight:500;color:var(--mut);margin-left:2px}
 .mt{font-size:13px;font-weight:600;color:var(--acc);text-align:center;margin-bottom:4px}
 .wd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:9px;color:var(--dim);text-align:center;margin-bottom:2px}
@@ -528,10 +529,10 @@ function render(){
       host.appendChild(sep);
     }
     var box = document.createElement('div'); box.className = 'mo' + (mi >= 12 ? ' ny' : '');
-    var h = '<div class="mt">' + MONTHS[m] + ' <span class="mpl">/ ' + MONTHS_PL[m] + '</span></div><div class="wd">' + WDN.map(function(x){ return '<span>'+x+'</span>'; }).join('') + '</div><div class="gd">';
-    var firstN = Math.round(Date.UTC(yr, m, 1) / DAY), shift = (wd(firstN) + 6) % 7;
+    var dim = new Date(Date.UTC(yr, m+1, 0)).getUTCDate(), firstN = Math.round(Date.UTC(yr, m, 1) / DAY), wdCnt = Plan.monthDays(tl, yr, m).w;
+    var h = (wdCnt ? '<div class="mwd" title="Рабочих дней в месяце">' + wdCnt + ' дн.' + '</div>' : '') + '<div class="mt">' + MONTHS[m] + ' <span class="mpl">/ ' + MONTHS_PL[m] + '</span></div><div class="wd">' + WDN.map(function(x){ return '<span>'+x+'</span>'; }).join('') + '</div><div class="gd">';
+    var shift = (wd(firstN) + 6) % 7;
     for (var k = 0; k < shift; k++) h += '<div></div>';
-    var dim = new Date(Date.UTC(yr, m+1, 0)).getUTCDate();
     for (var d = 1; d <= dim; d++){
       var x = firstN + d - 1, s2 = dayStatus(tl, x), past = x <= T, cls = 'c';
       if (s2 === 'v') cls += ' vc';

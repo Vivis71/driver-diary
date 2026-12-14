@@ -160,9 +160,16 @@ function normalized(schedule) {
   if (s.plan){ s.edits = s.edits.slice(); if (s.plan.end) s.edits.push({k:'end', d:s.plan.end}); if (s.plan.arrival) s.edits.push({k:'arr', d:s.plan.arrival}); }
   return s;
 }
+/* дни месяца (m: 0–11) по статусам: w — работа, v — отпуск; единый подсчёт для календаря и доходов */
+function monthDays(tl, y, m){
+  var first = Math.round(Date.UTC(y, m, 1) / 86400000), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), w = 0, v = 0;
+  for (var i = 0; i < n; i++){ var s = dayStatus(tl, first + i); if (s === 'w') w++; else if (s === 'v') v++; }
+  return {w: w, v: v};
+}
 window.Plan = {
   EDIT_WIN: EDIT_WIN,
   dayStatus: dayStatus,
+  monthDays: monthDays,
   whereNow: whereNow,
   overFrom: function (schedule, pv) { sch = clean(schedule); preview = pv || null; var r = overFrom(!!pv); preview = null; return r; },
   buildTimeline: function (schedule, dayName, over) { setCtx(schedule, dayName); return buildTimeline(over); }

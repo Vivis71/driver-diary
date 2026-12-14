@@ -318,17 +318,12 @@ var yr = curYear, openM = null;
 function monthDays(tl, key){
   var sch = prof && prof.schedule; if (!sch || !tl) return null;
   var y = +key.slice(0,4), m = +key.slice(5,7) - 1;
-  var first = Math.round(Date.UTC(y, m, 1) / DAY), last = Math.round(Date.UTC(y, m + 1, 0) / DAY);
+  var last = Math.round(Date.UTC(y, m + 1, 0) / DAY);
   if (last >= dn(todayIso())) return null;                      // месяц ещё не закончился
-  var vac = (sch.vacations || []).filter(function(v){ return v && v.start && v.end; }).map(function(v){ return [dn(v.start), dn(v.end)]; });
-  var w = 0, v = 0;
-  for (var x = first; x <= last; x++){
-    if (vac.some(function(r){ return x >= r[0] && x <= r[1]; })) v++;
-    else if (!tl.empty && tl.st.get(x) === 'w') w++;
-  }
+  var md = tl.empty ? {w: 0, v: 0} : window.Plan.monthDays(tl, y, m), w = md.w, v = md.v;
   var tracked = !tl.empty && (sch.cadences || []).some(function(c){ return c && c.start && dn(c.start) <= last; });
   if (!tracked && !v) return null;
-  return '<span class="mdays">(' + w + ' д' + (v ? ' + ' + v + ' отп.' : '') + ')</span>';
+  return '<span class="mdays">(' + w + ' дн.' + (v ? ' + ' + v + ' отп.' : '') + ')</span>';
 }
 function render(){
   var o = opts(), showCmp = o.cmp && o.cmp !== o.cur, unk = false;
