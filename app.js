@@ -569,7 +569,18 @@
         }
         function openPauseModal() { 
             if (!userProfile || !userProfile.weekStart) { showToast('⚠️ Неделя не начата', 3500); return; }
-            pickPause(document.querySelector('#pauseModal .pz input[value="45"]').parentNode);
+            // подсказка по расчёту (rest.js): какой минимум нужен следующему недельному отдыху; выбор остаётся за человеком
+            let rec = null;
+            try { const m = (typeof restModel === 'function') ? restModel() : null; if (m && m.plan) rec = m.plan.needReg ? '45' : '24'; } catch (e) {}
+            document.querySelectorAll('#pauseModal .pz .rec').forEach(x => x.remove());
+            const hint = document.getElementById('pauseHint');
+            if (rec) {
+                const lab = document.querySelector('#pauseModal .pz input[value="' + rec + '"]').parentNode;
+                lab.insertAdjacentHTML('beforeend', '<span class="rec" style="display:block;font-size:10px;opacity:.75;margin-top:2px;">по расчёту</span>');
+                hint.textContent = rec === '45' ? 'Минимум по расчёту: 45 (прошлый отдых был сокращённым)' : 'Минимум по расчёту: 24';
+                hint.style.display = '';
+            } else { hint.style.display = 'none'; }
+            pickPause(document.querySelector('#pauseModal .pz input[value="' + (rec || '45') + '"]').parentNode);
             document.getElementById('pauseModal').classList.remove('hidden'); 
         }
         

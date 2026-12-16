@@ -279,6 +279,7 @@
         <div class="bg-[#262b3d] border border-[#454d6b] rounded-2xl w-full text-center shadow-xl" style="max-width:360px;padding:20px;display:flex;flex-direction:column;gap:14px;">
             <div style="font-size:20px;font-weight:700;color:#facc15;">Еженедельная пауза</div>
             <p style="font-size:15px;color:#d1d5db;margin:0;">Выберите тип паузы:</p>
+            <p id="pauseHint" style="font-size:12px;color:#7aa2ff;margin:-6px 0 0;display:none;"></p>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <label class="pz" onclick="pickPause(this)"><input type="radio" name="modal_pause" value="24"><span>Пауза 24</span></label>
                 <label class="pz on" onclick="pickPause(this)"><input type="radio" name="modal_pause" value="45" checked><span>Пауза 45</span></label>
