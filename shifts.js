@@ -97,8 +97,9 @@ function durStr(a, b) {
 
 // --- универсальное подтверждение ---
 let flowYes = null;
-function flowConfirm(title, text, yesText, onYes) {
+function flowConfirm(title, text, yesText, onYes, noText) {
     flowYes = onYes;
+    document.getElementById('flowNo').innerText = noText || 'Отмена';
     document.getElementById('flowTitle').innerText = title;
     document.getElementById('flowText').innerText = text;
     document.getElementById('flowYes').innerText = yesText || 'Да';
@@ -167,9 +168,16 @@ function endShiftAction() {
     if (!last || last.end) { showToast('Нет открытой смены'); return; }
     if (jDebounce('end')) return;
     const now = fmtDT(nowW());
+    const st = parseDT(last.start);
     last.end = now;
     persistJournal();
     showToast(`⏹ Смена завершена:\n${now}`);
+    // для суточного отдыха (rest.js): была ли внутри смены непрерывная пауза 3 часа и больше (в смене короче 3 ч быть не могла)
+    if (st !== null && nowW() - st >= 3 * 3600000) {
+        setTimeout(() => flowConfirm('Смена закрыта · ' + now.split(' ')[1], 'Была ли непрерывная пауза 3 часа или больше?', 'Да', () => {
+            last.p3 = 1; persistJournal(); showToast('Пауза 3 ч записана');
+        }, 'Нет'), 400);
+    }
 }
 
 // --- окно журнала ---
@@ -245,7 +253,7 @@ function jShiftRow(wi, si, w, isCurWeek) {
     }
     const moon = (jMoonSeen = jMoonSeen || jNight(a, b)) && jNight(a, b) ? `<span style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line-solid);">
-        <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${moon}</div></div>
+        <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${moon}${s.p3 ? '<span title="Была пауза 3 ч и больше" style="margin-left:6px;font-size:10px;font-weight:600;color:var(--mut);border:1px solid var(--bline);border-radius:5px;padding:0 4px;vertical-align:1px;">3ч</span>' : ''}</div></div>
         <span style="color:var(--acc);font-size:13px;font-weight:600;text-align:right;">${work}</span>
         <span style="color:var(--in);font-size:13px;font-weight:600;text-align:right;${restOn ? 'opacity:.55;' : ''}">${rest}</span>
         <button onclick="editShift(${wi},${si})" aria-label="Изменить" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>
@@ -340,10 +348,12 @@ function renderTimeEdit() {
             <button onclick="tmSave()" style="flex:1;border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;background:#f5a524;border:1.5px solid #f5a524;color:#1f1300;">Сохранить</button>
             <button onclick="tmClose()" style="flex:1;border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;background:transparent;border:1.5px solid #454d6b;color:#e9ecf4;">Отмена</button>
         </div>`;
+    if (t.p3 !== undefined) h += `<button onclick="tmP3()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid ${t.p3 ? '#7aa2ff' : '#454d6b'};color:${t.p3 ? '#7aa2ff' : '#e9ecf4'};">Пауза 3 ч внутри смены: ${t.p3 ? 'да' : 'нет'}</button>`;
     if (t.onDelete) h += `<button onclick="tmDelete()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid rgba(240,112,122,.5);color:#f0707a;">Удалить запись</button>`;
     if (t.extra) h += `<button onclick="tmExtra()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid #454d6b;color:#e9ecf4;">${t.extra.label}</button>`;
     document.getElementById('timeBody').innerHTML = h;
 }
+function tmP3() { tmState.p3 = !tmState.p3; renderTimeEdit(); }
 function tmPick(i) { tmState.active = i; renderTimeEdit(); }
 function tmKey(k) {
     const f = tmState.f[tmState.active];
@@ -393,11 +403,14 @@ function editShift(wi, si) {
             }
         }
         s.start = fmtDT(vals[0]); s.end = vals[1] === null ? null : fmtDT(vals[1]);
+        if (tmState.p3) s.p3 = 1; else delete s.p3;
         w.shifts.sort((a, b) => parseDT(a.start) - parseDT(b.start));
         persistJournal();
         return null;
     }, () => { w.shifts.splice(si, 1); persistJournal(); },
     si > 0 ? { label: 'Начать новую неделю с этой смены', fn: () => splitWeekAt(wi, si) } : null);
+    tmState.p3 = !!s.p3;
+    renderTimeEdit();
     tmState.delText = 'Смена ' + (sa !== null ? JWD[new Date(sa).getDay()] + ' ' + jD(sa) + ' ' + jT(sa) : '?') + ' → ' + (sb !== null ? jT(sb) : '—') + ' будет удалена. Это действие нельзя отменить.';
 }
 // Новая неделя задним числом: смена si и все после неё переходят в новую неделю, прошлая закрывается по концу своей последней смены
@@ -470,8 +483,18 @@ function renderShiftInfo() {
     if (userProfile.shiftEnd) {
         shiftEndInfo.innerHTML = `Смена закончена: <span style="color:#e9ecf4;">${noYear(userProfile.shiftEnd)}</span>`;
     } else {
-        shiftEndInfo.innerText = "Смена закончена: —";
+        let lim = '';
+        try {
+            const d = (typeof restDaily === 'function') ? restDaily() : null;
+            if (d && d.open) {
+                const col = d.lvl === 'rd' ? '#f87171' : d.lvl === 'am' ? '#f5a524' : '#e9ecf4';
+                const sameDay = jD(d.eff) === jD(d.now);
+                lim = ` <span style="color:${col};">(${sameDay ? 'не позднее ' : 'до '}${(sameDay ? '' : JWD[new Date(d.eff).getDay()] + ' ') + jT(d.eff)})</span>`;
+            }
+        } catch (e) {}
+        shiftEndInfo.innerHTML = 'Смена закончена: —' + lim;
     }
+    if (typeof restPaint === 'function') restPaint();
 
 }
 
@@ -483,7 +506,7 @@ function renderShiftInfo() {
             <div id="flowTitle" style="font-size:16px;font-weight:700;color:#facc15;"></div>
             <p id="flowText" style="font-size:12px;color:#c9cfdf;margin:10px 0 14px;line-height:1.45;white-space:pre-line;"></p>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <button onclick="flowClose(false)" style="background:#2f3550;color:#c9cfdf;border-radius:12px;padding:10px;font-size:12px;font-weight:600;">Отмена</button>
+                <button id="flowNo" onclick="flowClose(false)" style="background:#2f3550;color:#c9cfdf;border-radius:12px;padding:10px;font-size:12px;font-weight:600;">Отмена</button>
                 <button id="flowYes" onclick="flowClose(true)" style="background:#f5a524;color:#1f1300;border-radius:12px;padding:10px;font-size:12px;font-weight:700;">Да</button>
             </div>
         </div>
@@ -491,7 +514,7 @@ function renderShiftInfo() {
     <!-- Журнал недель и смен -->
     <div id="journalModal" onclick="if(event.target===this)closeJournal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center;padding:12px;z-index:60;">
         <div style="background:#262b3d;border:1px solid #343a52;border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><span style="font-size:17px;font-weight:600;">Журнал</span><button onclick="openRest()" class="gearbtn" aria-label="Недельный отдых" title="Недельный отдых"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v11"/><path d="M3 14h18"/><path d="M21 18v-8a2 2 0 0 0 -2 -2h-8v6"/><path d="M7 10m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><span style="font-size:17px;font-weight:600;">Журнал</span></div>
             <div id="journalBody" style="overflow-y:auto;"></div>
             <button onclick="closeJournal()" style="margin-top:12px;border:1.5px solid #454d6b;background:transparent;color:#e9ecf4;border-radius:12px;padding:12px;font-size:14px;font-weight:600;">Закрыть</button>
         </div>

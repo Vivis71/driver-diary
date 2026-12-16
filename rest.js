@@ -125,6 +125,88 @@
         return out;
     }
 
+
+    // ---------- суточный отдых: «девятки» ----------
+    // Отдых после смены учитывается в окне 24 ч от начала этой смены: в окно попало ≥11 ч — обычный; 9–11 ч — сокращённый («девятка»);
+    // если в смене была непрерывная пауза ≥3 ч (shift.p3) и в окно попало ≥9 ч — разделённый 3+9, считается обычным. Меньше 9 ч — нарушение.
+    // Паузы между неделями (недельный отдых) сюда не входят. Девяток за неделю — 3, с новой неделей счётчик сбрасывается.
+    function dayKind(sh, j) {
+        var a = parseDT(sh[j].start), b = parseDT(sh[j].end), n = parseDT(sh[j + 1].start);
+        if (a === null || b === null || n === null || n <= b) return null;
+        var L = n - b, portion = Math.min(L, DAY - (b - a));
+        var kind = portion >= 11 * H ? 'reg' : portion >= 9 * H ? (sh[j].p3 ? 'reg' : 'red') : 'bad';
+        return { kind: kind, L: L, portion: portion };
+    }
+    function daily() {
+        var P = (typeof userProfile !== 'undefined') ? userProfile : null;
+        if (!P) return null;
+        ensureWeeks(P);
+        var W = P.weeks || [], cur = W[W.length - 1];
+        if (!cur) return null;
+        var ws = parseDT(cur.start); if (ws === null) return null;
+        var sh = cur.shifts || [], red = 0, bad = 0, now = nowW();
+        for (var j = 0; j < sh.length - 1; j++) { var r = dayKind(sh, j); if (!r) continue; if (r.kind === 'red') red++; else if (r.kind === 'bad') bad++; }
+        var left = Math.max(0, 3 - red), last = sh[sh.length - 1], S = (last && !last.end) ? parseDT(last.start) : null;
+        var wk = ws + 144 * H, out = { red: red, bad: bad, left: left, now: now, weekly: wk, open: S !== null, lvl: 'ok' };
+        function lv(t) { return t <= H ? 'rd' : t <= 3 * H ? 'am' : 'ok'; }
+        if (S !== null) {
+            out.S = S; out.daily = S + (left > 0 ? 15 : 13) * H;
+            out.alt = left === 0 ? S + 15 * H : null;
+            out.eff = Math.min(out.daily, wk); out.byWeek = wk < out.daily;
+            out.t = out.eff - now; out.lvl = lv(out.t);
+        } else if (wk > now && last && last.end && !(typeof weekClosedByCadence === 'function' && weekClosedByCadence(cur) === true)) {
+            out.lvl = (wk - now) <= 3 * H ? lv(wk - now) : 'ok';      // между сменами: подсвечиваем только близкий срок недельного отдыха
+        }
+        return out;
+    }
+    var LVL = { ok: { c: '#e9ecf4' }, am: { c: '#f5a524' }, rd: { c: '#f87171' } };
+    function ninesHtml(left) {
+        var h = '<span style="display:inline-flex;gap:7px;">';
+        for (var i = 0; i < 3; i++) {
+            var used = i >= left, c = used ? '#4a5070' : '#7aa2ff';
+            h += '<span style="position:relative;width:28px;height:28px;border-radius:50%;border:2px solid ' + c + ';color:' + c + ';font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;">9'
+                + (used ? '<span style="position:absolute;left:-3px;right:-3px;top:50%;height:2px;background:#e05a6a;transform:rotate(-35deg);border-radius:1px;"></span>' : '') + '</span>';
+        }
+        return h + '</span>';
+    }
+    function limText(ms, now) { return dayDiff(now, ms) === 0 ? hh(ms) : wd(ms).slice(0, 2) + ' ' + hh(ms); }
+    function dayCard(d) {
+        if (!d) return '';
+        var h = '<div style="' + CARD + '"><div style="' + CAP + '">Сегодня</div>';
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
+            + '<span style="font-size:13px;color:var(--mut);">' + (d.open ? 'Смена с <b style="font-size:16px;color:var(--txt);">' + hh(d.S) + '</b>' : 'Смена не открыта') + '</span>' + ninesHtml(d.left) + '</div>';
+        if (d.open) {
+            var late = d.t <= 0, k = LVL[d.lvl].c;
+            h += '<div style="height:1px;background:#343a52;margin:12px 0;"></div>'
+                + '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;">'
+                + '<div style="font-size:13px;color:var(--mut);">Не позднее<b style="display:block;font-size:22px;color:var(--txt);margin-top:2px;">' + limText(d.eff, d.now) + '</b></div>'
+                + '<div style="text-align:right;"><div style="font-size:11px;color:var(--mut);">' + (late ? '' : 'осталось') + '</div><b style="font-size:' + (late ? 18 : 28) + 'px;color:' + k + ';font-variant-numeric:tabular-nums;">' + (late ? 'срок прошёл' : dur(d.t)) + '</b></div></div>';
+            if (d.byWeek) h += sub('Ограничивает недельный отдых (144 ч)');
+            else if (d.alt && d.alt <= d.weekly) h += sub('С паузой 3 ч внутри смены — до <b style="color:var(--txt);">' + limText(d.alt, d.now) + '</b>');
+        }
+        return h + '</div>';
+    }
+    // цвет кнопки-кроватки на главной
+    function paint() {
+        var b = document.getElementById('restBtn'); if (!b) return;
+        var d = null; try { d = daily(); } catch (e) {}
+        var lv = d ? d.lvl : 'ok';
+        var P = lv === 'rd' ? ['rgba(248,113,113,.8)', 'rgba(248,113,113,.2)', '#f87171'] : lv === 'am' ? ['rgba(245,165,36,.75)', 'rgba(245,165,36,.18)', '#f5a524'] : ['#454d6b', '#2f3550', '#c9cfdf'];
+        b.style.borderColor = P[0]; b.style.background = P[1]; b.style.color = P[2];
+    }
+    window.restDaily = function () { try { return daily(); } catch (e) { return null; } };
+    window.restPaint = paint;
+    function tick() {
+        try {
+            paint();
+            var m = document.getElementById('restModal'); if (m && m.style.display === 'flex') render();
+            if (typeof renderShiftInfo === 'function' && typeof userProfile !== 'undefined' && userProfile) renderShiftInfo();
+        } catch (e) {}
+    }
+    setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+    setTimeout(paint, 500);
+
     // ---------- оформление ----------
     var GREEN = { c: '#4ade80', b: 'rgba(74,222,128,.15)' }, AMB = { c: '#f5a524', b: 'rgba(245,165,36,.16)' },
         RED = { c: '#f87171', b: 'rgba(248,113,113,.16)' }, BLUE = { c: '#7aa2ff', b: 'rgba(122,162,255,.16)' };
@@ -185,7 +267,7 @@
         var m = model(), el = document.getElementById('restBody');
         el.innerHTML = m.st === 'none'
             ? '<div style="font-size:13px;color:var(--mut);padding:4px 2px;">В журнале пока нет недели.</div>'
-            : candCard(m) + restCard(m) + debtCard(m.debts, m.now);
+            : dayCard(daily()) + candCard(m) + restCard(m) + debtCard(m.debts, m.now);
         [].forEach.call(el.querySelectorAll('button[data-k]'), function (b) {
             b.onclick = function () { try { setDecision(b.getAttribute('data-k'), +b.getAttribute('data-d')); } catch (e) {} render(); };
         });

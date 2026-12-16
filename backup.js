@@ -156,7 +156,7 @@
                 return {
                     start: w.start, end: dtOk(w.end) ? w.end : null,
                     shifts: sh.filter(function (x) { var ok = x && dtOk(x.start); if (!ok) bad++; return ok; })
-                        .map(function (x) { return { start: x.start, end: dtOk(x.end) ? x.end : null }; })
+                        .map(function (x) { var r = { start: x.start, end: dtOk(x.end) ? x.end : null }; if (x.p3) r.p3 = 1; return r; })
                 };
             });
         }
