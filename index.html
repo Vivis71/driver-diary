@@ -51,7 +51,7 @@
             </div>
             <!-- Подвал со скромной авторской пометкой -->
             <div class="flex justify-between items-center text-[10px] text-gray-500 pb-1 px-1 border-t border-[#2a2b32] pt-2">
-                <span>Дневник водителя</span>
+                <span>Дневник водителя <span class="verTag" style="opacity:.6;margin-left:4px;"></span></span>
                 <span class="italic opacity-70">S. MacCormik</span>
             </div>
         </div>
@@ -200,7 +200,7 @@
             </div>
             <!-- Подвал со скромной авторской пометкой -->
             <div class="flex justify-between items-center text-[10px] text-gray-500 pt-1 px-1">
-                <span>Дневник водителя</span>
+                <span>Дневник водителя <span class="verTag" style="opacity:.6;margin-left:4px;"></span></span>
                 <span class="italic opacity-70">S. MacCormik</span>
             </div>
         </div>
@@ -397,5 +397,10 @@
     <script src="backup.js"></script>
 
     <script src="nav.js"></script>
+<script>
+/* номер версии: берётся из кэша приложения (driver-diary-vNN), отсчёт с этой сборки: v1, v2… */
+(function(){var BASE=102;function put(t){document.querySelectorAll('.verTag').forEach(function(e){e.textContent=t;});}
+try{if(!('caches' in window))return;caches.keys().then(function(k){var n=0;k.forEach(function(x){var m=/^driver-diary-v(\d+)$/.exec(x);if(m&&+m[1]>n)n=+m[1];});if(n>BASE)put('v'+(n-BASE));}).catch(function(){});}catch(e){}})();
+</script>
 </body>
 </html>

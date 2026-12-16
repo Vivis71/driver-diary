@@ -167,7 +167,7 @@
             function arr(a, f) { return (Array.isArray(a) ? a : []).filter(function (x) { var ok = x && f(x); if (!ok) bad++; return ok; }); }
             s.cadences = arr(s.cadences, function (x) { return isoOk(x.start); }).map(function (x) { return { start: x.start, end: isoOk(x.end) ? x.end : null }; });
             s.vacations = arr(s.vacations, function (x) { return isoOk(x.start) && isoOk(x.end) && x.end >= x.start; }).map(function (x) { return { start: x.start, end: x.end }; });
-            s.edits = arr(s.edits, function (x) { return (x.k === 'end' || x.k === 'arr') && isoOk(x.d); }).map(function (x) { return { k: x.k, d: x.d }; });
+            s.edits = arr(s.edits, function (x) { return (x.k === 'end' || x.k === 'arr') && isoOk(x.d); }).map(function (x) { var r = { k: x.k, d: x.d }; if (typeof x.vac === 'string') r.vac = x.vac; return r; });
             if (s.visaEnd !== undefined && !isoOk(s.visaEnd)) { delete s.visaEnd; bad++; }
             if (!s.vacLimits || typeof s.vacLimits !== 'object') s.vacLimits = {};
             c.schedule = s;

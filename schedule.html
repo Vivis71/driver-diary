@@ -173,6 +173,8 @@ function load(){
   return true;
 }
 function save(){
+  // правки заезда, созданные отпуском (vac = начало отпуска), живут, пока жив этот отпуск: удалили отпуск — заезд возвращается
+  sch.edits = sch.edits.filter(function(e){ return !e.vac || sch.vacations.some(function(v){ return v.start === e.vac; }); });
   profiles[idx] = prof;
   Store.save(profiles);
 }
@@ -338,7 +340,7 @@ function openVac(){
         var blk = null; tl2.blocks.forEach(function(bl){ if (bl.t === 'w' && bl.s <= wk[0] && wk[0] <= bl.e) blk = bl; });
         if (blk && blk.f){
           var na = dn(b) + 1; while (wd(na) !== W) na++;
-          var ed2 = keepE.filter(function(x){ return !(x.k === 'arr' && Math.abs(dn(x.d) - blk.s) <= EDIT_WIN); }).concat([{k:'arr', d:iso(na)}]);
+          var ed2 = keepE.filter(function(x){ return !(x.k === 'arr' && Math.abs(dn(x.d) - blk.s) <= EDIT_WIN); }).concat([{k:'arr', d:iso(na), vac:a}]);
           var tl3 = tlWith(newV, ed2);
           if (!clashDays(tl3).length){ commit(ed2, 'заезд после отпуска: ' + fmt(na)); return; }
         }
