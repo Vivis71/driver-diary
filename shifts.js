@@ -444,6 +444,17 @@ function editWeek(wi) {
 }
 
 
+// Шрифт блока «Неделя / Смены» подбирается по ширине: максимально крупный (до 16px), при котором самая длинная строка не вылезает
+function fitShiftBlock() {
+    const rows = ['displayWeekStart', 'displayShiftStart', 'displayShiftEnd'].map(i => document.getElementById(i)).filter(Boolean);
+    if (!rows.length || !rows[0].clientWidth) return;
+    let px = 16;
+    const set = v => rows.forEach(r => { r.style.fontSize = v + 'px'; r.style.lineHeight = '1.95'; });
+    set(px);
+    while (px > 11 && rows.some(r => r.scrollWidth > r.clientWidth + 1)) { px -= 0.5; set(px); }
+}
+window.addEventListener('resize', () => { try { fitShiftBlock(); } catch (e) {} });
+window.addEventListener('load', () => { try { fitShiftBlock(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitShiftBlock); } catch (e) {} });
 // Отображение блока «Неделя / Смена началась / Смена закончена» на главной
 function renderShiftInfo() {
     ensureWeeks(userProfile);
@@ -495,6 +506,7 @@ function renderShiftInfo() {
         shiftEndInfo.innerHTML = 'Смена закончена: —' + lim;
     }
     if (typeof restPaint === 'function') restPaint();
+    fitShiftBlock();
 
 }
 

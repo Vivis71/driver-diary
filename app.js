@@ -429,10 +429,17 @@
             const cy = String(getMinskNow().year);
             const byEl = document.getElementById('mainDaysBY');
             const outEl = document.getElementById('mainDaysOut');
-            const dayWord = ' <span style="font-size:14px;">дн.</span>';
+            const dayWord = ' <span style="font-size:12px;">дн.</span>';
             const now = Stay.nowStatus(userProfile, getMinskNow().isoDate);
             document.getElementById('byBox').classList.toggle('now', now === 'BY');
             document.getElementById('outBox').classList.toggle('now', now === 'OUT');
+            // показываем только ту кнопку, что подходит текущему состоянию; статус неизвестен — обе
+            const bi = document.getElementById('btnIn'), bo = document.getElementById('btnOut'), bw = document.getElementById('stayBtns');
+            if (bi && bo && bw) {
+                bi.style.display = now === 'BY' ? 'none' : '';
+                bo.style.display = now === 'OUT' ? 'none' : '';
+                bw.style.gridTemplateColumns = (now === 'BY' || now === 'OUT') ? '1fr' : '1fr 1fr';
+            }
             const paintOut = (zero) => {
                 outEl.style.color = zero ? '#a3acc2' : 'var(--out)';
             };
