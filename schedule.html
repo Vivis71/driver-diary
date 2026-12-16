@@ -63,7 +63,7 @@
 .lab{display:block;margin:8px 0 4px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 input[type=date]{width:100%;background:var(--inner);border:1px solid var(--bline);border-radius:8px;color:var(--txt);padding:10px;font-size:16px;font-family:inherit;color-scheme:dark}
 .btns{display:flex;gap:8px;margin-top:12px}
-.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .sb{border:1.5px solid var(--bline);border-radius:10px;padding:10px 4px;text-align:center;font-size:13px;color:#c9cfdf;cursor:pointer}
 .sb.on{border-color:var(--acc);background:rgba(245,165,36,.2);color:var(--acc);font-weight:600}
 .banner{border-radius:12px;padding:10px;margin-bottom:8px;border:1px solid}
@@ -357,33 +357,42 @@ function openShift(){
   tl.blocks.forEach(function(b){ if (b.t === 'w'){ if (!cur && b.e >= T) cur = b; else if (cur && !nextArr && b.s > cur.e) nextArr = b.s; } });
   var mode = 'end';
   var defEnd = cur ? cur.e : T, defArr = nextArr || T;
-  var html = '<div class="note2">Выберите, что меняется, и посмотрите результат на календаре. Правка сохранится, только когда вы нажмёте «Применить».</div>' +
-    '<div class="seg"><div class="sb on" id="m1">Закончу работу</div><div class="sb" id="m2">Начну работу</div></div>' +
+  var html = '<div class="note2" id="shNote">Выберите, что меняется, и посмотрите результат на календаре. Правка сохранится, только когда вы нажмёте «Применить».</div>' +
+    '<div class="seg"><div class="sb on" id="m1">Закончу работу</div><div class="sb" id="m2">Начну работу</div><div class="sb hidden" id="m3"></div></div>' +
     '<label class="lab" for="f1" id="fl">Новый последний рабочий день</label><input type="date" id="f1" value="'+iso(defEnd)+'">' +
-    '<div class="edt hidden" id="edT"><span id="edTxt"></span><span id="edCh">›</span></div><div id="edL" class="hidden"></div>';
+    '<div id="edL" class="hidden"></div>';
   openDlg('Сдвиг', '', html, [
     {text:'Посмотреть на календаре', cls:'out', fn:function(){ return applyShift(mode, false); }},
     {text:'Применить', cls:'main', fn:function(){ return applyShift(mode, true); }},
     {text:'Отмена'}]);
   $('ov').classList.add('top'); $('dBtns').classList.add('col');
+  var bView = $('dBtns').children[0], bApply = $('dBtns').children[1], bCancel = $('dBtns').children[2];
 
+  // три раздела: «Закончу работу», «Начну работу» и «Правки» (список сохранённых правок — отдельно, без кнопок применения)
   function setMode(m){
     mode = m;
-    $('m1').classList.toggle('on', m === 'end'); $('m2').classList.toggle('on', m === 'arr');
+    var ed = (m === 'edits');
+    $('m1').classList.toggle('on', m === 'end'); $('m2').classList.toggle('on', m === 'arr'); $('m3').classList.toggle('on', ed);
+    $('fl').classList.toggle('hidden', ed); $('f1').classList.toggle('hidden', ed); $('edL').classList.toggle('hidden', !ed);
+    $('shNote').classList.toggle('hidden', ed);
+    bView.style.display = ed ? 'none' : ''; bApply.style.display = ed ? 'none' : '';
+    bCancel.textContent = ed ? 'Закрыть' : 'Отмена';
+    if (ed){ drawEdits(); return; }
     $('fl').textContent = m === 'end' ? 'Новый последний рабочий день' : 'Новая дата заезда';
     $('f1').value = iso(m === 'end' ? defEnd : defArr);
   }
   $('m1').onclick = function(){ setMode('end'); };
   $('m2').onclick = function(){ setMode('arr'); };
+  $('m3').onclick = function(){ setMode('edits'); };
 
-  var open = false;
-  function drawEdits(){
+  function tabEdits(){
     var n = sch.edits.length;
-    $('edT').classList.toggle('hidden', !n);
-    if (!n){ $('edL').classList.add('hidden'); return; }
-    $('edTxt').textContent = 'Правки плана · ' + n;
-    $('edCh').textContent = open ? '⌄' : '›';
-    $('edL').classList.toggle('hidden', !open);
+    $('m3').classList.toggle('hidden', !n);
+    $('m3').textContent = 'Правки · ' + n;
+  }
+  function drawEdits(){
+    tabEdits();
+    if (!sch.edits.length){ setMode('end'); return; }
     var ap = buildTimeline(overFrom(false)).applied, h = '';
     sch.edits.slice().sort(function(x, y){ return x.d < y.d ? -1 : 1; }).forEach(function(x){
       var f = ap.filter(function(q){ return q.k === x.k && q.d === x.d; })[0], dd = dn(x.d);
@@ -400,8 +409,7 @@ function openShift(){
       };
     });
   }
-  $('edT').onclick = function(){ open = !open; drawEdits(); };
-  drawEdits();
+  tabEdits();
 }
 function scrollToCal(){ setTimeout(function(){ var c = $('calCard'); if (c) c.scrollIntoView({behavior:'smooth', block:'start'}); }, 60); }
 function addEdit(k, d){
