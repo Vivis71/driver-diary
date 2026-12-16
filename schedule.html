@@ -317,9 +317,35 @@ function openVac(){
       if (b < a){ toast('Конец раньше начала'); return false; }
       var clash = sch.vacations.some(function(v){ return a <= v.end && b >= v.start; });
       if (clash){ toast('Пересекается с другим отпуском'); return false; }
-      sch.vacations.push({start:a, end:b});
-      sch.vacations.sort(function(x,y){ return x.start < y.start ? -1 : 1; });
-      save(); render(); toast('✅ Отпуск добавлен');
+      // что будет с графиком с этим отпуском: считаем «до» и «после» (заезд мог сдвинуться сам), без сохранения
+      var keepV = sch.vacations, keepE = sch.edits, newV = keepV.concat([{start:a, end:b}]);
+      function tlWith(vacs, edits){
+        sch.vacations = vacs; sch.edits = edits;
+        try { return buildTimeline(overFrom(false)); } finally { sch.vacations = keepV; sch.edits = keepE; }
+      }
+      function clashDays(tl){ var r = []; if (!tl.empty) for (var x = dn(a); x <= dn(b); x++) if (tl.st.get(x) === 'w') r.push(x); return r; }
+      function firstArr(tl){ var r = null; if (!tl.empty) tl.blocks.forEach(function(bl){ if (!r && bl.t === 'w' && bl.f) r = bl.s; }); return r; }
+      function commit(edits, note){
+        sch.vacations.push({start:a, end:b});
+        sch.vacations.sort(function(x,y){ return x.start < y.start ? -1 : 1; });
+        if (edits) sch.edits = edits;
+        save(); render(); toast('✅ Отпуск добавлен' + (note ? ' · ' + note : ''));
+      }
+      var tl0 = tlWith(keepV, keepE), tl2 = tlWith(newV, keepE), wk = clashDays(tl2);
+      var a0 = firstArr(tl0), a2 = firstArr(tl2);
+      if (wk.length){
+        // отпуск попал на рабочие дни будущей вахты: заезд переносим на первый день заезда после отпуска (ручную правку заезда заменяем)
+        var blk = null; tl2.blocks.forEach(function(bl){ if (bl.t === 'w' && bl.s <= wk[0] && wk[0] <= bl.e) blk = bl; });
+        if (blk && blk.f){
+          var na = dn(b) + 1; while (wd(na) !== W) na++;
+          var ed2 = keepE.filter(function(x){ return !(x.k === 'arr' && Math.abs(dn(x.d) - blk.s) <= EDIT_WIN); }).concat([{k:'arr', d:iso(na)}]);
+          var tl3 = tlWith(newV, ed2);
+          if (!clashDays(tl3).length){ commit(ed2, 'заезд после отпуска: ' + fmt(na)); return; }
+        }
+        commit(null, '');
+        return;
+      }
+      commit(null, (a0 !== null && a2 !== null && a0 !== a2) ? 'заезд после отпуска: ' + fmt(a2) : '');
     }}, {text:'Отмена'}]);
 }
 function openShift(){
