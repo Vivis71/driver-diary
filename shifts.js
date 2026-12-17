@@ -103,6 +103,10 @@ function flowConfirm(title, text, yesText, onYes, noText) {
     document.getElementById('flowTitle').innerText = title;
     document.getElementById('flowText').innerText = text;
     document.getElementById('flowYes').innerText = yesText || 'Да';
+    // обычное подтверждение: акцент на «Да». Если задана своя подпись «Нет» (вопрос с безопасным ответом по умолчанию) — акцент на «Нет»
+    const ACC = 'background:#f5a524;color:#1f1300;font-weight:700;', NEU = 'background:#2f3550;color:#c9cfdf;font-weight:600;', BASE = 'border-radius:12px;padding:10px;font-size:12px;';
+    document.getElementById('flowNo').style.cssText = BASE + (noText ? ACC : NEU);
+    document.getElementById('flowYes').style.cssText = BASE + (noText ? NEU : ACC);
     document.getElementById('flowModal').style.display = 'flex';
 }
 function flowClose(ok) {
