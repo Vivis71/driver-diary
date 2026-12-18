@@ -265,6 +265,18 @@ function jShiftRow(wi, si, w, isCurWeek) {
         <button onclick="editShift(${wi},${si})" aria-label="Изменить" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>
     </div>`;
 }
+// плашка между неделями: недельный отдых (обычный ≥45 ч зелёный, сокращённый 24–45 ч оранжевый с хвостом) или «Дома» при съезде домой
+function jBetween(w, nxw, a) {
+    const b = parseDT(nxw.start); if (b === null || b <= a) return '';
+    const H = 3600000, L = b - a, hm = ms => { const m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+    let txt, col, bg, bd;
+    if (!sameCadence(w, nxw)) { txt = 'Дома · ' + Math.max(1, Math.round(L / 86400000)) + ' дн.'; col = '#9fb4ff'; bg = 'rgba(122,162,255,.12)'; bd = 'rgba(122,162,255,.45)'; }
+    else if (L >= 45 * H) { txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">обычный</span>'; col = '#3fc9b0'; bg = 'rgba(63,201,176,.12)'; bd = 'rgba(63,201,176,.45)'; }
+    else if (L >= 24 * H) { txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">сокращённый −' + hm(45 * H - L) + '</span>'; col = '#f5a524'; bg = 'rgba(245,165,36,.12)'; bd = 'rgba(245,165,36,.5)'; }
+    else { txt = 'Пауза ' + hm(L); col = '#c9cfdf'; bg = 'rgba(201,207,223,.08)'; bd = 'rgba(201,207,223,.3)'; }
+    const ln = '<div style="width:2px;height:7px;background:var(--line-solid);"></div>';
+    return `<div style="display:flex;flex-direction:column;align-items:center;margin-top:8px;">${ln}<div style="font-size:12px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};border-radius:999px;padding:4px 12px;">${txt}</div>${ln}</div>`;
+}
 function renderJournal() {
     const weeks = userProfile.weeks;
     const box = document.getElementById('journalBody');
@@ -279,7 +291,8 @@ function renderJournal() {
         const w = weeks[wi], isCur = wi === ci;
         // граница недель: конец прошлой = начало следующей; у последней — конец последней смены, если каденция закончилась
         const nxw = weeks[wi + 1];
-        const endMs = nxw ? parseDT(nxw.start) : (w.end ? parseDT(w.end) : (isCur && weekClosedByCadence(w) === true ? weekLastClosedEnd(w) : null));
+        const lastEnd = weekLastClosedEnd(w);
+        const endMs = (nxw || w.end || (isCur && weekClosedByCadence(w) === true)) ? (lastEnd !== null ? lastEnd : (nxw ? parseDT(nxw.start) : (w.end ? parseDT(w.end) : null))) : null;
         const dt = ms => `${JWD[new Date(ms).getDay()]} ${jD(ms)} <span style="font-weight:400;font-size:11px;color:var(--mut);">(${jT(ms)})</span>`;
         const sMs = parseDT(w.start);
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
@@ -288,7 +301,7 @@ function renderJournal() {
         const nightBadge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;">${nn}×${J_MOON}</span>` : '';
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         const chev = open ? '&#9662;' : '&#9656;';
-        h += `<div style="margin-top:8px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
+        h += `<div style="margin-top:${wi > 0 && weeks[wi - 1] && weekLastClosedEnd(weeks[wi - 1]) !== null && parseDT(w.start) > weekLastClosedEnd(weeks[wi - 1]) ? 0 : 8}px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="min-width:0;"><span style="font-weight:600;white-space:nowrap;display:block;">${headTxt}</span></span>
             <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${nightBadge}${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
@@ -302,6 +315,7 @@ function renderJournal() {
             h += '</div>';
         }
         h += '</div>';
+        if (nxw && lastEnd !== null) h += jBetween(w, nxw, lastEnd);
     }
     if (jMoonSeen) h += `<div style="margin-top:12px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:var(--vac);">${J_MOON}</span> — смена попала в ночной период (${jNightLabel()})</div>`;
     box.innerHTML = h;
