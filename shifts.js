@@ -274,8 +274,7 @@ function jBetween(w, nxw, a) {
     else if (L >= 45 * H) { txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">обычный</span>'; col = '#3fc9b0'; bg = 'rgba(63,201,176,.12)'; bd = 'rgba(63,201,176,.45)'; }
     else if (L >= 24 * H) { txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">сокращённый −' + hm(45 * H - L) + '</span>'; col = '#f5a524'; bg = 'rgba(245,165,36,.12)'; bd = 'rgba(245,165,36,.5)'; }
     else { txt = 'Пауза ' + hm(L); col = '#c9cfdf'; bg = 'rgba(201,207,223,.08)'; bd = 'rgba(201,207,223,.3)'; }
-    const ln = '<div style="width:2px;height:7px;background:var(--line-solid);"></div>';
-    return `<div style="display:flex;flex-direction:column;align-items:center;margin-top:8px;">${ln}<div style="font-size:12px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};border-radius:999px;padding:4px 12px;">${txt}</div>${ln}</div>`;
+    return `<div style="margin:0 8px 0 34px;padding:3px 0 3px 10px;border-left:2px solid ${col};font-size:12px;font-weight:700;color:${col};">${txt}</div>`;
 }
 function renderJournal() {
     const weeks = userProfile.weeks;
@@ -302,7 +301,7 @@ function renderJournal() {
         const nightBadge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;">${nn}×${J_MOON}</span>` : '';
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         const chev = open ? '&#9662;' : '&#9656;';
-        h += `<div style="margin-top:${first ? 8 : wi > 0 && weeks[wi - 1] && weekLastClosedEnd(weeks[wi - 1]) !== null && parseDT(w.start) > weekLastClosedEnd(weeks[wi - 1]) ? 0 : 8}px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
+        h += `<div style="margin:4px 8px 0 18px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="min-width:0;"><span style="font-weight:600;white-space:nowrap;display:block;">${headTxt}</span></span>
             <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${nightBadge}${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
@@ -343,8 +342,9 @@ function renderJournal() {
         }
         const txt = 'Вахта ' + cntY[y] + ' · ' + (isLast && !l.end && weekClosedByCadence(l) !== true ? 'с ' + (a !== null ? ds(a) : '') + ' · идёт' : (a !== null ? ds(a) : '') + (e !== null ? ' – ' + ds(e) : ''));
         const badge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${nn}×${J_MOON}</span>` : '';
-        h += `<div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px;font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
+        h += `<div style="border:1px solid var(--line-solid);border-radius:14px;padding-bottom:${open ? 8 : 0}px;background:var(--card);"><div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
         if (open) g.forEach((i, k) => { h += weekHtml(i, k === 0); });
+        h += '</div>';
     });
     if (jMoonSeen) h += `<div style="margin-top:12px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:var(--vac);">${J_MOON}</span> — смена попала в ночной период (${jNightLabel()})</div>`;
     box.innerHTML = h;
