@@ -402,5 +402,25 @@
 (function(){var BASE=102;function put(t){document.querySelectorAll('.verTag').forEach(function(e){e.textContent=t;});}
 try{if(!('caches' in window))return;caches.keys().then(function(k){var n=0;k.forEach(function(x){var m=/^driver-diary-v(\d+)$/.exec(x);if(m&&+m[1]>n)n=+m[1];});if(n>BASE)put('v'+(n-BASE));}).catch(function(){});}catch(e){}})();
 </script>
+<script>
+/* окна поверх страницы: если в окне нечего прокручивать, страница под ним не должна ехать */
+(function(){
+var sy=0;
+document.addEventListener('touchstart',function(e){sy=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchmove',function(e){
+  var el=e.target,dy=e.touches[0].clientY-sy;
+  while(el&&el!==document.body&&el!==document.documentElement){
+    var cs=getComputedStyle(el);
+    if((cs.overflowY==='auto'||cs.overflowY==='scroll')&&el.scrollHeight>el.clientHeight+1){
+      if(dy>0&&el.scrollTop>0)return;
+      if(dy<0&&el.scrollTop+el.clientHeight<el.scrollHeight-1)return;
+      e.preventDefault();return;
+    }
+    if(cs.position==='fixed'){e.preventDefault();return;}
+    el=el.parentElement;
+  }
+},{passive:false});
+})();
+</script>
 </body>
 </html>
