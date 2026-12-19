@@ -187,10 +187,10 @@ function endShiftAction() {
 }
 
 // --- окно журнала ---
-let jOpen = {};
+let jOpen = {}, jGOpen = {};
 function openJournal() {
     ensureWeeks(userProfile);
-    jOpen = {};
+    jOpen = {}; jGOpen = {};
     renderJournal();
     document.getElementById('journalModal').style.display = 'flex';
 }
@@ -287,7 +287,8 @@ function renderJournal() {
     const ci = weeks.length - 1;
     jMoonSeen = false;
     let h = '';
-    for (let wi = 0; wi <= ci; wi++) {
+    const weekHtml = (wi, first) => {
+        let h = '';
         const w = weeks[wi], isCur = wi === ci;
         // граница недель: конец прошлой = начало следующей; у последней — конец последней смены, если каденция закончилась
         const nxw = weeks[wi + 1];
@@ -301,7 +302,7 @@ function renderJournal() {
         const nightBadge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;">${nn}×${J_MOON}</span>` : '';
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         const chev = open ? '&#9662;' : '&#9656;';
-        h += `<div style="margin-top:${wi > 0 && weeks[wi - 1] && weekLastClosedEnd(weeks[wi - 1]) !== null && parseDT(w.start) > weekLastClosedEnd(weeks[wi - 1]) ? 0 : 8}px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
+        h += `<div style="margin-top:${first ? 8 : wi > 0 && weeks[wi - 1] && weekLastClosedEnd(weeks[wi - 1]) !== null && parseDT(w.start) > weekLastClosedEnd(weeks[wi - 1]) ? 0 : 8}px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
             <span style="min-width:0;"><span style="font-weight:600;white-space:nowrap;display:block;">${headTxt}</span></span>
             <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${nightBadge}${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
@@ -315,12 +316,41 @@ function renderJournal() {
             h += '</div>';
         }
         h += '</div>';
-        if (nxw && lastEnd !== null) h += jBetween(w, nxw, lastEnd);
-    }
+        if (nxw && lastEnd !== null && sameCadence(w, nxw)) h += jBetween(w, nxw, lastEnd);
+        return h;
+    };
+    // группы по каденциям (вахтам)
+    const groups = [];
+    weeks.forEach((w, wi) => { if (!wi || !sameCadence(weeks[wi - 1], w)) groups.push([]); groups[groups.length - 1].push(wi); });
+    const yNow = new Date(nowW()).getFullYear(), cntY = {};
+    const dY = ms => jD(ms) + '.' + String(new Date(ms).getFullYear()).slice(2);
+    groups.forEach((g, gi) => {
+        const f = weeks[g[0]], l = weeks[g[g.length - 1]];
+        const a = parseDT(f.start), y = a !== null ? new Date(a).getFullYear() : yNow;
+        cntY[y] = (cntY[y] || 0) + 1;
+        const isLast = gi === groups.length - 1;
+        let e = weekLastClosedEnd(l); if (e === null && l.end) e = parseDT(l.end);
+        const cross = a !== null && e !== null && new Date(e).getFullYear() !== y;
+        const fy = (y !== yNow || cross);
+        const ds = ms => fy ? dY(ms) : jD(ms);
+        let nn = 0; g.forEach(i => weeks[i].shifts.forEach(x => { if (jNight(parseDT(x.start), parseDT(x.end))) nn++; }));
+        if (nn) jMoonSeen = true;
+        const open = jGOpen[gi] === undefined ? isLast : !!jGOpen[gi];
+        if (gi > 0) {
+            const pe = weekLastClosedEnd(weeks[groups[gi - 1][groups[gi - 1].length - 1]]);
+            const dd = (pe !== null && a !== null && a > pe) ? Math.max(1, Math.round((a - pe) / 86400000)) : null;
+            h += `<div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:#9fb4ff;font-size:13px;font-weight:700;"><span style="flex:1;height:1px;background:rgba(122,162,255,.45);"></span><span>Дома${dd ? ' · ' + dd + ' дн.' : ''}</span><span style="flex:1;height:1px;background:rgba(122,162,255,.45);"></span></div>`;
+        }
+        const txt = 'Вахта ' + cntY[y] + ' · ' + (isLast && !l.end && weekClosedByCadence(l) !== true ? 'с ' + (a !== null ? ds(a) : '') + ' · идёт' : (a !== null ? ds(a) : '') + (e !== null ? ' – ' + ds(e) : ''));
+        const badge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${nn}×${J_MOON}</span>` : '';
+        h += `<div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px;font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
+        if (open) g.forEach((i, k) => { h += weekHtml(i, k === 0); });
+    });
     if (jMoonSeen) h += `<div style="margin-top:12px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:var(--vac);">${J_MOON}</span> — смена попала в ночной период (${jNightLabel()})</div>`;
     box.innerHTML = h;
     if (jOpen._scroll !== false) box.scrollTop = box.scrollHeight;
 }
+function gToggle(gi) { const n = userProfile.weeks.length; let cnt = 0; const gs = []; userProfile.weeks.forEach((w, i) => { if (!i || !sameCadence(userProfile.weeks[i - 1], w)) gs.push(0); }); const cur = jGOpen[gi] === undefined ? gi === gs.length - 1 : jGOpen[gi]; jGOpen[gi] = !cur; jOpen._scroll = false; const y = document.getElementById('journalBody').scrollTop; renderJournal(); document.getElementById('journalBody').scrollTop = y; }
 function jToggle(wi) { const ci = userProfile.weeks.length - 1; const cur = jOpen[wi] === undefined ? wi === ci : jOpen[wi]; jOpen[wi] = !cur; jOpen._scroll = false; const y = document.getElementById('journalBody').scrollTop; renderJournal(); document.getElementById('journalBody').scrollTop = y; }
 
 // --- правка времени: цифровая клавиатура ДДММЧЧММ, год берётся из записи ---
@@ -441,7 +471,7 @@ function splitWeekAt(wi, si) {
         const nw = { start: rest[0].start, end: w.end || null, shifts: rest };
         w.end = fmtDT(weekLastClosedEnd(w));
         userProfile.weeks.splice(wi + 1, 0, nw);
-        jOpen = {};
+        jOpen = {}; jGOpen = {};
         persistJournal();
         renderJournal();
     });
