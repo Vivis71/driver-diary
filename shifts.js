@@ -302,7 +302,7 @@ function renderJournal() {
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         const chev = open ? '&#9662;' : '&#9656;';
         h += `<div style="margin:4px 8px 0 18px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
-        h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);font-size:13px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">
+        h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#27325e;font-size:13px;color:${isCur ? 'var(--acc)' : '#cfd9ff'};">
             <span style="min-width:0;"><span style="font-weight:600;white-space:nowrap;display:block;">${headTxt}</span></span>
             <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${open ? '' : nightBadge}${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
         if (open) {
@@ -342,7 +342,7 @@ function renderJournal() {
         }
         const txt = 'Вахта ' + cntY[y] + ' · ' + (isLast && !l.end && weekClosedByCadence(l) !== true ? 'с ' + (a !== null ? ds(a) : '') + ' · идёт' : (a !== null ? ds(a) : '') + (e !== null ? ' – ' + ds(e) : ''));
         const badge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${nn}×${J_MOON}</span>` : '';
-        h += `<div style="border:1px solid var(--line-solid);border-radius:14px;padding-bottom:${open ? 8 : 0}px;background:var(--card);"><div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
+        h += `<div style="border:1px solid var(--line-solid);border-radius:14px;padding-bottom:${open ? 8 : 0}px;background:var(--card);"><div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:13px 13px 0 0;background:${isLast ? 'rgba(245,165,36,.14)' : 'rgba(201,207,223,.07)'};font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
         if (open) g.forEach((i, k) => { h += weekHtml(i, k === 0); });
         h += '</div>';
     });
