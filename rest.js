@@ -38,14 +38,14 @@
             var chosen = [], tot = 0;
             elig.forEach(function (d) { if (d.amt <= pay - tot) { tot += d.amt; chosen.push(d); } });
             if (!chosen.length) continue;
-            if (dec === 1) { chosen.forEach(function (d) { debts.splice(debts.indexOf(d), 1); }); }
+            if (dec === 1) { chosen.forEach(function (d) { d.paid = { at: b, via: 'p', tr: -1 }; debts.splice(debts.indexOf(d), 1); }); }
             else if (closed) cands.push({ key: sh[j].end, start: a, end: b, L: L, amt: tot });
         }
     }
 
     // Долги и последний недельный отдых по журналу
     function scan(W) {
-        var debts = [], prev = null, cands = [];
+        var debts = [], prev = null, cands = [], log = [];
         for (var i = 0; i < W.length; i++) {
             innerPauses(W[i], debts, cands, i < W.length - 1);
             if (i === W.length - 1) break;
@@ -53,20 +53,20 @@
             var e = parseDT(a.end); if (e === null) e = weekLastClosedEnd(a);
             var s = parseDT(b.start);
             if (e === null || s === null || s <= e) continue;
-            if (!sameCadence(a, b)) { debts = []; prev = null; continue; }   // дом: все долги закрыты
+            if (!sameCadence(a, b)) { debts.forEach(function (d) { d.paid = { at: s, via: 'h', tr: i }; }); debts = []; prev = null; continue; }   // дом: все долги закрыты
             var L = s - e;
             if (L < 24 * H) continue;                                         // не недельный отдых
             var kind = L >= 45 * H ? 'reg' : 'red';
             if (kind === 'reg') {
                 var pay = L - 45 * H;
                 debts.sort(function (x, y) { return x.dl - y.dl; });
-                debts = debts.filter(function (d) { if (d.amt <= pay) { pay -= d.amt; return false; } return true; });
+                debts = debts.filter(function (d) { if (d.amt <= pay) { pay -= d.amt; d.paid = { at: s, via: 'w', tr: i }; return false; } return true; });
             } else {
-                debts.push({ amt: 45 * H - L, dl: deadlineOf(e), from: e, L: L });
+                var nd = { amt: 45 * H - L, dl: deadlineOf(e), from: e, L: L, tr: i }; debts.push(nd); log.push(nd);
             }
             prev = { kind: kind, start: e, end: s, L: L };
         }
-        return { debts: debts, prev: prev, cands: cands };
+        return { debts: debts, prev: prev, cands: cands, log: log };
     }
 
     // Что нужно от следующего недельного отдыха, если его надо начать не позже limit
@@ -285,6 +285,7 @@
         } catch (e) {}
     };
     window.restModel = model;
+    window.restDebtLog = function () { try { ensureWeeks(userProfile); return scan(userProfile.weeks || []).log; } catch (e) { return []; } };
     window.openRest = function () { render(); document.getElementById('restModal').style.display = 'flex'; };
     window.closeRest = function () { document.getElementById('restModal').style.display = 'none'; };
 

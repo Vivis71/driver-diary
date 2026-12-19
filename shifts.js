@@ -266,13 +266,25 @@ function jShiftRow(wi, si, w, isCurWeek) {
     </div>`;
 }
 // плашка между неделями: недельный отдых (обычный ≥45 ч зелёный, сокращённый 24–45 ч оранжевый с хвостом) или «Дома» при съезде домой
-function jBetween(w, nxw, a) {
+let jDebtLog = [];
+function jBetween(w, nxw, a, wi) {
     const b = parseDT(nxw.start); if (b === null || b <= a) return '';
     const H = 3600000, L = b - a, hm = ms => { const m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
     let txt, col, bg, bd;
     if (!sameCadence(w, nxw)) { txt = 'Дома · ' + Math.max(1, Math.round(L / 86400000)) + ' дн.'; col = '#9fb4ff'; bg = 'rgba(122,162,255,.12)'; bd = 'rgba(122,162,255,.45)'; }
-    else if (L >= 45 * H) { txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">обычный</span>'; col = '#3fc9b0'; bg = 'rgba(63,201,176,.12)'; bd = 'rgba(63,201,176,.45)'; }
-    else if (L >= 24 * H) { txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">сокращённый −' + hm(45 * H - L) + '</span>'; col = '#f5a524'; bg = 'rgba(245,165,36,.12)'; bd = 'rgba(245,165,36,.5)'; }
+    else if (L >= 45 * H) {
+        const pd = jDebtLog.filter(d => d.paid && d.paid.via === 'w' && d.paid.tr === wi), sum = pd.reduce((x, d) => x + d.amt, 0);
+        txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">обычный' + (sum ? ' · с компенсацией ' + hm(sum) : '') + '</span>'; col = '#3fc9b0'; bg = 'rgba(63,201,176,.12)'; bd = 'rgba(63,201,176,.45)'; }
+    else if (L >= 24 * H) {
+        const dd = jDebtLog.find(d => d.tr === wi), dm2 = ms => jD(ms), now0 = nowW();
+        let tail = '';
+        if (dd) {
+            if (dd.paid && dd.paid.via === 'h') tail = ' · <span style="color:#3fc9b0;">закрыт съездом домой</span>';
+            else if (dd.paid) tail = ' · <span style="color:#3fc9b0;">✓ возвращено ' + dm2(dd.paid.at) + '</span>';
+            else if (dd.dl < now0) tail = ' · <span style="color:#ff6b6b;">срок прошёл ' + dm2(dd.dl) + '</span>';
+            else tail = ' · до ' + dm2(dd.dl);
+        }
+        txt = 'Отдых ' + hm(L) + ' <span style="font-weight:500;opacity:.85;">сокращённый −' + hm(45 * H - L) + tail + '</span>'; col = '#f5a524'; bg = 'rgba(245,165,36,.12)'; bd = 'rgba(245,165,36,.5)'; }
     else { txt = 'Пауза ' + hm(L); col = '#c9cfdf'; bg = 'rgba(201,207,223,.08)'; bd = 'rgba(201,207,223,.3)'; }
     return `<div style="margin:0 8px 0 34px;padding:3px 0 3px 10px;border-left:2px solid ${col};font-size:12px;font-weight:700;color:${col};">${txt}</div>`;
 }
@@ -285,6 +297,7 @@ function renderJournal() {
     }
     const ci = weeks.length - 1;
     jMoonSeen = false;
+    jDebtLog = window.restDebtLog ? window.restDebtLog() : [];
     let h = '';
     const weekHtml = (wi, first) => {
         let h = '';
@@ -315,7 +328,7 @@ function renderJournal() {
             h += '</div>';
         }
         h += '</div>';
-        if (nxw && lastEnd !== null && sameCadence(w, nxw)) h += jBetween(w, nxw, lastEnd);
+        if (nxw && lastEnd !== null && sameCadence(w, nxw)) h += jBetween(w, nxw, lastEnd, wi);
         return h;
     };
     // группы по каденциям (вахтам)
