@@ -182,7 +182,6 @@
         var h = '<div style="' + CARD + '"><div style="' + CAP + '">Сегодня</div>';
         h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
             + '<span style="font-size:13px;color:var(--mut);">' + (d.open ? 'Смена с <b style="font-size:16px;color:var(--txt);">' + hh(d.S) + '</b>' : 'Смена не открыта') + '</span>' + ninesHtml(d.left) + '</div>';
-        if (!d.open && d.pend) h += sub('Смена больше 13 ч: отдых после неё будет сокращённым, девятка уже учтена');
         if (d.open) {
             var late = d.t <= 0, k = LVL[d.lvl].c;
             h += '<div style="height:1px;background:#343a52;margin:12px 0;"></div>'
