@@ -147,8 +147,14 @@
         var ws = parseDT(cur.start); if (ws === null) return null;
         var sh = cur.shifts || [], red = 0, bad = 0, now = nowW();
         for (var j = 0; j < sh.length - 1; j++) { var r = dayKind(sh, j); if (!r) continue; if (r.kind === 'red') red++; else if (r.kind === 'bad') bad++; }
+        // последняя смена закрыта, следующей ещё нет: если смена длиннее 13 ч, отдых после неё в окне 24 ч уже не дотянет до 11 ч — девятка тратится сразу
+        var lst = sh[sh.length - 1], pend = false;
+        if (lst && lst.end && !(typeof weekClosedByCadence === 'function' && weekClosedByCadence(cur) === true)) {
+            var la = parseDT(lst.start), lb = parseDT(lst.end);
+            if (la !== null && lb !== null && lb > la && (DAY - (lb - la)) < 11 * H && !lst.p3) { if (DAY - (lb - la) >= 9 * H) red++; else bad++; pend = true; }
+        }
         var left = Math.max(0, 3 - red), last = sh[sh.length - 1], S = (last && !last.end) ? parseDT(last.start) : null;
-        var wk = ws + 144 * H, out = { red: red, bad: bad, left: left, now: now, weekly: wk, open: S !== null, lvl: 'ok' };
+        var wk = ws + 144 * H, out = { pend: pend, red: red, bad: bad, left: left, now: now, weekly: wk, open: S !== null, lvl: 'ok' };
         function lv(t) { return t <= H ? 'rd' : t <= 3 * H ? 'am' : 'ok'; }
         if (S !== null) {
             out.S = S; out.daily = S + (left > 0 ? 15 : 13) * H;
@@ -176,6 +182,7 @@
         var h = '<div style="' + CARD + '"><div style="' + CAP + '">Сегодня</div>';
         h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
             + '<span style="font-size:13px;color:var(--mut);">' + (d.open ? 'Смена с <b style="font-size:16px;color:var(--txt);">' + hh(d.S) + '</b>' : 'Смена не открыта') + '</span>' + ninesHtml(d.left) + '</div>';
+        if (!d.open && d.pend) h += sub('Смена больше 13 ч: отдых после неё будет сокращённым, девятка уже учтена');
         if (d.open) {
             var late = d.t <= 0, k = LVL[d.lvl].c;
             h += '<div style="height:1px;background:#343a52;margin:12px 0;"></div>'
