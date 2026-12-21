@@ -12,6 +12,7 @@
     function hh(ms) { var d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
     function wd(ms) { return JWD[new Date(ms).getDay()] + ' ' + dm(ms); }
     function wdt(ms) { return wd(ms) + ' ' + hh(ms); }
+    function durT(ms) { var m = Math.max(0, Math.round(ms / MIN)), h = Math.floor(m / 60); return h ? h + ' ч ' + (m % 60) + ' мин' : (m % 60) + ' мин'; }
     function dur(ms) { var m = Math.max(0, Math.round(ms / MIN)); return Math.floor(m / 60) + ':' + p2(m % 60); }
     function monday(ms) { var d = new Date(ms), w = (d.getDay() + 6) % 7; return new Date(d.getFullYear(), d.getMonth(), d.getDate() - w).getTime(); }
     function wkIdx(ms) { return Math.floor((monday(ms) - REF) / (7 * DAY) + 0.5); }
@@ -180,7 +181,7 @@
             h += '<div style="height:1px;background:#343a52;margin:12px 0;"></div>'
                 + '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;">'
                 + '<div style="font-size:13px;color:var(--mut);">Не позднее<b style="display:block;font-size:22px;color:var(--txt);margin-top:2px;">' + limText(d.eff, d.now) + '</b></div>'
-                + '<div style="text-align:right;"><div style="font-size:11px;color:var(--mut);">' + (late ? '' : 'осталось') + '</div><b style="font-size:' + (late ? 18 : 28) + 'px;color:' + k + ';font-variant-numeric:tabular-nums;">' + (late ? 'срок прошёл' : dur(d.t)) + '</b></div></div>';
+                + '<div style="text-align:right;"><div style="font-size:11px;color:var(--mut);">' + (late ? '' : 'осталось') + '</div><b style="font-size:' + (late ? 18 : 24) + 'px;color:' + k + ';font-variant-numeric:tabular-nums;">' + (late ? 'срок прошёл' : durT(d.t)) + '</b></div></div>';
             if (d.byWeek) h += sub('Ограничивает недельный отдых (144 ч)');
             else if (d.alt && d.alt <= d.weekly) h += sub('С паузой 3 ч внутри смены — до <b style="color:var(--txt);">' + limText(d.alt, d.now) + '</b>');
         }
