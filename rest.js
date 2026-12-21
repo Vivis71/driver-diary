@@ -192,8 +192,9 @@
         var b = document.getElementById('restBtn'); if (!b) return;
         var d = null; try { d = daily(); } catch (e) {}
         var lv = d ? d.lvl : 'ok';
-        var P = lv === 'rd' ? ['rgba(248,113,113,.8)', 'rgba(248,113,113,.2)', '#f87171'] : lv === 'am' ? ['rgba(245,165,36,.75)', 'rgba(245,165,36,.18)', '#f5a524'] : ['#454d6b', '#2f3550', '#c9cfdf'];
-        b.style.borderColor = P[0]; b.style.background = P[1]; b.style.color = P[2];
+        var P = lv === 'rd' ? ['rgba(248,113,113,.8)', 'rgba(248,113,113,.2)', '#f87171'] : lv === 'am' ? ['rgba(245,165,36,.75)', 'rgba(245,165,36,.18)', '#f5a524'] : null;
+        if (!P) { b.style.removeProperty('border-color'); b.style.removeProperty('background'); b.style.removeProperty('color'); return; }
+        b.style.setProperty('border-color', P[0], 'important'); b.style.setProperty('background', P[1], 'important'); b.style.setProperty('color', P[2], 'important');
     }
     window.restDaily = function () { try { return daily(); } catch (e) { return null; } };
     window.restPaint = paint;
