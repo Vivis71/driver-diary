@@ -570,13 +570,17 @@
         function openPauseModal() { 
             if (!userProfile || !userProfile.weekStart) { showToast('⚠️ Неделя не начата', 3500); return; }
             // подсказка по расчёту (rest.js): какой минимум нужен следующему недельному отдыху; выбор остаётся за человеком
-            let rec = null;
-            try { const m = (typeof restModel === 'function') ? restModel() : null; if (m && m.plan) rec = m.plan.needReg ? '45' : '24'; } catch (e) {}
+            let rec = null, txt = '';
+            try {
+                const m = (typeof restModel === 'function') ? restModel() : null;
+                if (m && m.plan) {
+                    rec = m.plan.needReg ? '45' : '24';
+                    const debt = (m.debts || []).some(d => !d.home);
+                    txt = 'Минимум по расчёту: ' + rec + (debt ? ' (без учёта компенсации)' : (rec === '45' ? ' (прошлый отдых был сокращённым)' : ''));
+                }
+            } catch (e) {}
             const hint = document.getElementById('pauseHint');
-            if (rec) {
-                hint.textContent = rec === '45' ? 'Минимум по расчёту: 45 (прошлый отдых был сокращённым)' : 'Минимум по расчёту: 24';
-                hint.style.display = '';
-            } else { hint.style.display = 'none'; }
+            if (rec) { hint.textContent = txt; hint.style.display = ''; } else { hint.style.display = 'none'; }
             pickPause(document.querySelector('#pauseModal .pz input[value="' + (rec || '45') + '"]').parentNode);
             document.getElementById('pauseModal').classList.remove('hidden'); 
         }
