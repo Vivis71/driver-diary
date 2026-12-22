@@ -175,15 +175,27 @@ function endShiftAction() {
     const st = parseDT(last.start);
     last.end = now;
     persistJournal();
-    // для суточного отдыха (rest.js): была ли внутри смены непрерывная пауза 3 часа и больше (в смене короче 3 ч быть не могла)
-    if (st !== null && nowW() - st >= 3 * 3600000) {
-        // одно окно вместо тоста + вопроса: время закрытия в тексте вопроса
-        flowConfirm('Смена закрыта', '⏹ ' + now + '\n\nБыла ли непрерывная пауза 3 часа или больше?', 'Да', () => {
-            last.p3 = 1; persistJournal(); showToast('Пауза 3 ч записана');
-        }, 'Нет');
-    } else {
-        showToast(`⏹ Смена завершена:\n${now}`);
-    }
+    // окно закрытия: пауза 3 ч (только если смена от 3 ч; нужна для суточного отдыха) и распечатка (всегда)
+    endDialog(last, now, st !== null && nowW() - st >= 3 * 3600000);
+}
+let endLast = null;
+function endDialog(last, now, withP3) {
+    endLast = last;
+    document.getElementById('endTime').innerText = '⏹ ' + now;
+    document.getElementById('endP3Row').style.display = withP3 ? 'flex' : 'none';
+    document.getElementById('endP3').checked = false;
+    document.getElementById('endPR').checked = false;
+    document.getElementById('endModal').style.display = 'flex';
+}
+function endDone() {
+    document.getElementById('endModal').style.display = 'none';
+    const l = endLast; endLast = null; if (!l) return;
+    const p3 = document.getElementById('endP3Row').style.display !== 'none' && document.getElementById('endP3').checked;
+    const pr = document.getElementById('endPR').checked;
+    if (p3) l.p3 = 1;
+    if (pr) l.pr = 1;
+    if (p3 || pr) persistJournal();
+    showToast('⏹ Смена закрыта' + (p3 ? ' · пауза 3 ч' : '') + (pr ? ' · распечатка' : ''));
 }
 
 // --- окно журнала ---
@@ -228,6 +240,8 @@ function jNight(a, b) {
     }
     return false;
 }
+const J_PRINT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1px;"><path d="M6 2h12v20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 22z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>';
+const PR_COL = '#4fd1e6';
 const J_MOON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1px;"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 function jShiftRow(wi, si, w, isCurWeek) {
     const s = w.shifts[si];
@@ -257,9 +271,10 @@ function jShiftRow(wi, si, w, isCurWeek) {
             } else if (isCurWeek && !nw && now > b) { rest = jHM(now - b); restOn = true; }
         }
     }
+    const prI = s.pr ? `<span title="Распечатка" style="color:${PR_COL};margin-left:6px;">${J_PRINT}</span>` : '';
     const moon = (jMoonSeen = jMoonSeen || jNight(a, b)) && jNight(a, b) ? `<span style="color:var(--vac);margin-left:6px;">${J_MOON}</span>` : '';
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;align-items:center;gap:8px;padding:7px 2px;border-top:1px solid var(--line-solid);">
-        <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}${moon}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${s.p3 ? '<span title="Была пауза 3 ч и больше" style="margin-left:6px;font-size:10px;font-weight:600;color:var(--mut);border:1px solid var(--bline);border-radius:5px;padding:0 4px;vertical-align:1px;">3ч</span>' : ''}</div></div>
+        <div style="min-width:0;"><div style="font-size:12px;color:var(--mut);margin-bottom:1px;">${si + 1} · ${day}${moon}${prI}</div><div style="font-size:15px;color:var(--txt);white-space:nowrap;">${times}${s.p3 ? '<span title="Была пауза 3 ч и больше" style="margin-left:6px;font-size:10px;font-weight:600;color:var(--mut);border:1px solid var(--bline);border-radius:5px;padding:0 4px;vertical-align:1px;">3ч</span>' : ''}</div></div>
         <span style="color:var(--acc);font-size:13px;font-weight:600;text-align:right;">${work}</span>
         <span style="color:var(--in);font-size:13px;font-weight:600;text-align:right;${restOn ? 'opacity:.55;' : ''}">${rest}</span>
         <button onclick="editShift(${wi},${si})" aria-label="Изменить" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>
@@ -311,13 +326,15 @@ function renderJournal() {
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
         let nn = 0; w.shifts.forEach(x => { if (jNight(parseDT(x.start), parseDT(x.end))) nn++; });
         if (nn) jMoonSeen = true;
+        const np = w.shifts.filter(x => x.pr).length;
+        const prBadge = np ? `<span style="color:${PR_COL};display:inline-flex;align-items:center;gap:2px;font-weight:600;">${np}×${J_PRINT}</span>` : '';
         const nightBadge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;">${nn}×${J_MOON}</span>` : '';
         const open = jOpen[wi] === undefined ? isCur : !!jOpen[wi];
         const chev = open ? '&#9662;' : '&#9656;';
         h += `<div style="margin:4px 8px 0 18px;border:1px solid ${isCur ? 'var(--acc)' : 'var(--line-solid)'};border-radius:12px;overflow:hidden;${open ? '' : 'opacity:.85;'}">`;
         h += `<div onclick="jToggle(${wi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:#27325e;font-size:13px;color:${isCur ? 'var(--acc)' : '#cfd9ff'};">
             <span style="min-width:0;"><span style="font-weight:600;white-space:nowrap;display:block;">${headTxt}</span></span>
-            <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${open ? '' : nightBadge}${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
+            <span style="display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mut);font-size:12px;">${open ? '' : prBadge + nightBadge}${open ? `<button onclick="event.stopPropagation();editWeek(${wi})" aria-label="Изменить начало недели" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--bline);background:transparent;color:var(--mut);font-size:13px;">&#9998;</button>` : ''}<span style="font-size:15px;color:${isCur ? 'var(--acc)' : 'var(--txt)'};">${chev}</span></span></div>`;
         if (open) {
             h += `<div style="padding:0 8px 6px;">`;
             h += `<div style="display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 28px;gap:8px;align-items:center;padding:6px 2px 2px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;"><span></span><span style="text-align:right;color:var(--acc);">смена</span><span style="text-align:right;color:var(--in);">отдых</span><span></span></div>`;
@@ -347,6 +364,7 @@ function renderJournal() {
         const ds = ms => fy ? dY(ms) : jD(ms);
         let nn = 0; g.forEach(i => weeks[i].shifts.forEach(x => { if (jNight(parseDT(x.start), parseDT(x.end))) nn++; }));
         if (nn) jMoonSeen = true;
+        let npg = 0; g.forEach(i => weeks[i].shifts.forEach(x => { if (x.pr) npg++; }));
         const open = jGOpen[gi] === undefined ? isLast : !!jGOpen[gi];
         if (gi > 0) {
             const pe = weekLastClosedEnd(weeks[groups[gi - 1][groups[gi - 1].length - 1]]);
@@ -354,12 +372,14 @@ function renderJournal() {
             h += `<div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:#9fb4ff;font-size:13px;font-weight:700;"><span style="flex:1;height:1px;background:rgba(122,162,255,.45);"></span><span>Дома${dd ? ' · ' + dd + ' дн.' : ''}</span><span style="flex:1;height:1px;background:rgba(122,162,255,.45);"></span></div>`;
         }
         const txt = 'Вахта ' + cntY[y] + ' · ' + (isLast && !l.end && weekClosedByCadence(l) !== true ? 'с ' + (a !== null ? ds(a) : '') + ' · идёт' : (a !== null ? ds(a) : '') + (e !== null ? ' – ' + ds(e) : ''));
-        const badge = nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${nn}×${J_MOON}</span>` : '';
+        const prG = npg ? `<span style="color:${PR_COL};display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${npg}×${J_PRINT}</span>` : '';
+        const badge = prG + (nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${nn}×${J_MOON}</span>` : '');
         h += `<div style="border:1px solid var(--line-solid);border-radius:14px;padding-bottom:${open ? 8 : 0}px;background:var(--card);"><div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:13px 13px 0 0;background:${isLast ? 'rgba(245,165,36,.14)' : 'rgba(201,207,223,.07)'};font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
         if (open) g.forEach((i, k) => { h += weekHtml(i, k === 0); });
         h += '</div>';
     });
     if (jMoonSeen) h += `<div style="margin-top:12px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:var(--vac);">${J_MOON}</span> — смена попала в ночной период (${jNightLabel()})</div>`;
+    if (weeks.some(w => w.shifts.some(x => x.pr))) h += `<div style="margin-top:6px;padding:0 4px;font-size:12px;color:var(--mut);"><span style="color:${PR_COL};">${J_PRINT}</span> — была распечатка с тахографа</div>`;
     box.innerHTML = h;
     if (jOpen._scroll !== false) box.scrollTop = box.scrollHeight;
 }
@@ -412,10 +432,12 @@ function renderTimeEdit() {
             <button onclick="tmClose()" style="flex:1;border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600;background:transparent;border:1.5px solid #454d6b;color:#e9ecf4;">Отмена</button>
         </div>`;
     if (t.p3 !== undefined) h += `<button onclick="tmP3()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid ${t.p3 ? '#7aa2ff' : '#454d6b'};color:${t.p3 ? '#7aa2ff' : '#e9ecf4'};">Пауза 3 ч внутри смены: ${t.p3 ? 'да' : 'нет'}</button>`;
+    if (t.pr !== undefined) h += `<button onclick="tmPR()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid ${t.pr ? PR_COL : '#454d6b'};color:${t.pr ? PR_COL : '#e9ecf4'};">Распечатка: ${t.pr ? 'да' : 'нет'}</button>`;
     if (t.onDelete) h += `<button onclick="tmDelete()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid rgba(240,112,122,.5);color:#f0707a;">Удалить запись</button>`;
     if (t.extra) h += `<button onclick="tmExtra()" style="width:100%;margin-top:8px;border-radius:12px;padding:10px;font-size:13px;font-weight:600;background:transparent;border:1px solid #454d6b;color:#e9ecf4;">${t.extra.label}</button>`;
     document.getElementById('timeBody').innerHTML = h;
 }
+function tmPR() { tmState.pr = !tmState.pr; renderTimeEdit(); }
 function tmP3() { tmState.p3 = !tmState.p3; renderTimeEdit(); }
 function tmPick(i) { tmState.active = i; renderTimeEdit(); }
 function tmKey(k) {
@@ -467,12 +489,13 @@ function editShift(wi, si) {
         }
         s.start = fmtDT(vals[0]); s.end = vals[1] === null ? null : fmtDT(vals[1]);
         if (tmState.p3) s.p3 = 1; else delete s.p3;
+        if (tmState.pr) s.pr = 1; else delete s.pr;
         w.shifts.sort((a, b) => parseDT(a.start) - parseDT(b.start));
         persistJournal();
         return null;
     }, () => { w.shifts.splice(si, 1); persistJournal(); },
     si > 0 ? { label: 'Начать новую неделю с этой смены', fn: () => splitWeekAt(wi, si) } : null);
-    tmState.p3 = !!s.p3;
+    tmState.p3 = !!s.p3; tmState.pr = !!s.pr;
     renderTimeEdit();
     tmState.delText = 'Смена ' + (sa !== null ? JWD[new Date(sa).getDay()] + ' ' + jD(sa) + ' ' + jT(sa) : '?') + ' → ' + (sb !== null ? jT(sb) : '—') + ' будет удалена. Это действие нельзя отменить.';
 }
@@ -584,6 +607,16 @@ function renderShiftInfo() {
                 <button id="flowNo" onclick="flowClose(false)" style="background:#2f3550;color:#c9cfdf;border-radius:12px;padding:10px;font-size:12px;font-weight:600;">Отмена</button>
                 <button id="flowYes" onclick="flowClose(true)" style="background:#f5a524;color:#1f1300;border-radius:12px;padding:10px;font-size:12px;font-weight:700;">Да</button>
             </div>
+        </div>
+    </div>
+    <!-- Закрытие смены: галочки -->
+    <div id="endModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:16px;z-index:81;">
+        <div style="background:#262b3d;border:1px solid #454d6b;border-radius:16px;padding:16px;max-width:320px;width:100%;">
+            <div style="font-size:16px;font-weight:700;color:#facc15;text-align:center;">Смена закрыта</div>
+            <div id="endTime" style="font-size:13px;color:#c9cfdf;text-align:center;margin:8px 0 14px;"></div>
+            <label id="endP3Row" style="display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:14px;color:#e9ecf4;border-top:1px solid #343a52;"><input id="endP3" type="checkbox" style="width:22px;height:22px;accent-color:#7aa2ff;flex-shrink:0;"><span>Пауза 3 часа и больше внутри смены</span></label>
+            <label style="display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:14px;color:#e9ecf4;border-top:1px solid #343a52;border-bottom:1px solid #343a52;"><input id="endPR" type="checkbox" style="width:22px;height:22px;accent-color:#4fd1e6;flex-shrink:0;"><span>Распечатка</span></label>
+            <button onclick="endDone()" style="width:100%;margin-top:14px;border-radius:12px;padding:11px;font-size:14px;font-weight:700;background:#f5a524;color:#1f1300;">Готово</button>
         </div>
     </div>
     <!-- Журнал недель и смен -->
