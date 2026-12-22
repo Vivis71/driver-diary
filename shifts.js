@@ -551,9 +551,17 @@ function fitShiftBlock() {
 window.addEventListener('resize', () => { try { fitShiftBlock(); } catch (e) {} });
 window.addEventListener('load', () => { try { fitShiftBlock(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitShiftBlock); } catch (e) {} });
 // Отображение блока «Неделя / Смена началась / Смена закончена» на главной
+// большие кнопки смены: идёт смена — горит «Конец», иначе «Начало»
+function shiftBtnPaint() {
+    const c = curWeek(), l = c && c.shifts[c.shifts.length - 1], open = !!(l && !l.end);
+    const a = document.getElementById('btnShiftStart'), b = document.getElementById('btnShiftEnd');
+    if (a) a.classList.toggle('dim', open);
+    if (b) b.classList.toggle('dim', !open);
+}
 function renderShiftInfo() {
     ensureWeeks(userProfile);
     syncLegacy(userProfile);
+    shiftBtnPaint();
     const noYear = noYearStr;
     const noYearW = t => { const m = parseDT(t); return (m !== null ? JWD[new Date(m).getDay()] + ' ' : '') + noYearStr(t); };
     const weekInfo = document.getElementById('displayWeekStart');
