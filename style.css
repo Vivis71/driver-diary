@@ -186,13 +186,10 @@ input[type=date]{background:rgba(12,16,34,.5) !important;border-color:var(--line
 .actbtn{color:#dfe4f2}
 .actbtn:active,.gearbtn:active,.tile:active,.back:active,.icobtn:active,.smallbtn:active{filter:brightness(1.15);transform:translateY(1px)}
 
-/* большие кнопки «Начало смены» / «Конец смены» */
-.sbtn{--c:#2fe08f;--cb:rgba(47,224,143,.26);display:flex;align-items:center;gap:10px;height:76px;padding:0 12px;border-radius:22px;text-align:left;
-  background:linear-gradient(135deg,var(--cb),#0b1222 75%);border:1.5px solid var(--c);
-  box-shadow:0 0 16px var(--cb),inset 0 1px 0 rgba(255,255,255,.16);transition:opacity .2s,filter .2s}
-.sbtn.sr{--c:#ff5a4d;--cb:rgba(255,90,77,.26)}
-.sbtn .sic{width:40px;height:40px;border-radius:50%;border:2px solid var(--c);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--c)}
-.sbtn .ssep{width:1px;height:34px;background:var(--c);opacity:.5;flex-shrink:0}
-.sbtn .stx{font-size:17px;font-weight:600;color:#f1f4fb;line-height:1.1}
-.sbtn.dim{opacity:.4;filter:saturate(.5);box-shadow:none}
+/* кнопки «Начало смены» / «Конец смены»: значок в кружке, подсвечена та, что нужна сейчас */
+.sbtn{--c:#2fe08f;--cb:rgba(47,224,143,.22);background:linear-gradient(180deg,var(--cb),#2a3050 80%);border:1.5px solid var(--c);
+  box-shadow:0 0 12px var(--cb),inset 0 1px 0 rgba(255,255,255,.14);transition:opacity .2s,filter .2s}
+.sbtn.sr{--c:#ff5a4d;--cb:rgba(255,90,77,.22)}
+.sbtn .sic{width:32px;height:32px;border-radius:50%;border:2px solid var(--c);display:flex;align-items:center;justify-content:center;margin:0 auto 5px;color:var(--c)}
+.sbtn.dim{--c:#6a7396;--cb:rgba(106,115,150,.12);box-shadow:none;opacity:.7}
 .sbtn:active{filter:brightness(1.2);transform:translateY(1px)}
