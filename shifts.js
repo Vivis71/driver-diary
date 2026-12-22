@@ -182,20 +182,29 @@ let endLast = null;
 function endDialog(last, now, withP3) {
     endLast = last;
     document.getElementById('endTime').innerText = '⏹ ' + now;
-    document.getElementById('endP3Row').style.display = withP3 ? 'flex' : 'none';
-    document.getElementById('endP3').checked = false;
-    document.getElementById('endPR').checked = false;
+    document.getElementById('endP3Row').style.display = withP3 ? 'block' : 'none';
+    endSet('endP3', false); endSet('endPR', false);
     document.getElementById('endModal').style.display = 'flex';
 }
+function endSet(id, on) {
+    const e = document.getElementById(id), c = e.dataset.c, bx = e.firstChild;
+    e.dataset.on = on ? '1' : '0';
+    e.style.borderColor = on ? c : '#343a52';
+    e.style.background = on ? c + '1a' : '#1f2333';
+    bx.style.borderColor = on ? c : '#6a7396';
+    bx.style.background = on ? c : 'transparent';
+    bx.style.color = '#10131f';
+    bx.innerText = on ? '✓' : '';
+}
+function endTog(id) { endSet(id, document.getElementById(id).dataset.on !== '1'); }
 function endDone() {
     document.getElementById('endModal').style.display = 'none';
     const l = endLast; endLast = null; if (!l) return;
-    const p3 = document.getElementById('endP3Row').style.display !== 'none' && document.getElementById('endP3').checked;
-    const pr = document.getElementById('endPR').checked;
+    const p3 = document.getElementById('endP3Row').style.display !== 'none' && document.getElementById('endP3').dataset.on === '1';
+    const pr = document.getElementById('endPR').dataset.on === '1';
     if (p3) l.p3 = 1;
     if (pr) l.pr = 1;
     if (p3 || pr) persistJournal();
-    showToast('⏹ Смена закрыта' + (p3 ? ' · пауза 3 ч' : '') + (pr ? ' · распечатка' : ''));
 }
 
 // --- окно журнала ---
@@ -612,10 +621,10 @@ function renderShiftInfo() {
     <!-- Закрытие смены: галочки -->
     <div id="endModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:16px;z-index:81;">
         <div style="background:#262b3d;border:1px solid #454d6b;border-radius:16px;padding:16px;max-width:320px;width:100%;">
-            <div style="font-size:16px;font-weight:700;color:#facc15;text-align:center;">Смена закрыта</div>
-            <div id="endTime" style="font-size:13px;color:#c9cfdf;text-align:center;margin:8px 0 14px;"></div>
-            <label id="endP3Row" style="display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:14px;color:#e9ecf4;border-top:1px solid #343a52;"><input id="endP3" type="checkbox" style="width:22px;height:22px;accent-color:#7aa2ff;flex-shrink:0;"><span>Пауза 3 часа и больше внутри смены</span></label>
-            <label style="display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:14px;color:#e9ecf4;border-top:1px solid #343a52;border-bottom:1px solid #343a52;"><input id="endPR" type="checkbox" style="width:22px;height:22px;accent-color:#4fd1e6;flex-shrink:0;"><span>Распечатка</span></label>
+            <div style="font-size:20px;font-weight:700;color:#facc15;text-align:center;">Смена закрыта</div>
+            <div id="endTime" style="font-size:16px;color:#c9cfdf;text-align:center;margin:8px 0 14px;"></div>
+            <div id="endP3Row" style="margin-top:4px;"><div id="endP3" onclick="endTog('endP3')" data-c="#7aa2ff" style="display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;border:1px solid #343a52;border-radius:10px;background:#1f2333;font-size:14px;color:#e9ecf4;cursor:pointer;"><span class="endbx" style="width:18px;height:18px;border-radius:5px;border:1.5px solid #6a7396;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;"></span><span>Пауза 3 часа и больше внутри смены</span></div></div>
+            <div style="margin-top:8px;"><div id="endPR" onclick="endTog('endPR')" data-c="#4fd1e6" style="display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;border:1px solid #343a52;border-radius:10px;background:#1f2333;font-size:14px;color:#e9ecf4;cursor:pointer;"><span class="endbx" style="width:18px;height:18px;border-radius:5px;border:1.5px solid #6a7396;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;"></span><span>Распечатка</span></div></div>
             <button onclick="endDone()" style="width:100%;margin-top:14px;border-radius:12px;padding:11px;font-size:14px;font-weight:700;background:#f5a524;color:#1f1300;">Готово</button>
         </div>
     </div>
