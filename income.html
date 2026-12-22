@@ -14,11 +14,11 @@ body{font-size:15px}
 .title{font-size:19px;font-weight:600}
 .ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--bline);background:var(--btn);color:var(--txt);text-decoration:none;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0}
 .ib.on{color:var(--acc);border-color:var(--acc)}
-.yr{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:600;padding:0 0 8px}
-.yn{display:flex;align-items:center;gap:4px}
-.addb{background:var(--acc);color:#2a1c00;border:0;border-radius:12px;padding:10px 16px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
-.yr .yn button{background:transparent;border:0;color:var(--mut);font-size:26px;padding:2px 10px;cursor:pointer;font-family:inherit}
-.yr button:disabled{opacity:.25}
+.yrbar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:600;padding:0 0 8px}
+.yn{display:flex;align-items:center;gap:4px;height:44px;padding:0 4px;border-radius:12px;border:1px solid var(--bline);background:var(--btn)}
+.addb{background:var(--acc);color:#2a1c00;border:0;border-radius:12px;height:44px;padding:0 16px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.yrbar .yn button{background:transparent;border:0;color:var(--mut);font-size:26px;padding:2px 10px;cursor:pointer;font-family:inherit}
+.yrbar button:disabled{opacity:.25}
 .m{border-top:1px solid var(--line);padding:6px 4px;cursor:pointer}
 .m:first-child{border-top:0}
 .mh{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -87,7 +87,7 @@ body{font-size:15px}
 
   <div id="main">
     <div class="card">
-      <div class="yr"><span class="yn"><button id="yPrev" aria-label="Предыдущий год">‹</button><span id="yTxt"></span><button id="yNext" aria-label="Следующий год">›</button></span><button class="addb" id="bAdd">＋ Добавить</button></div>
+      <div class="yrbar"><span class="yn"><button id="yPrev" aria-label="Предыдущий год">‹</button><span id="yTxt"></span><button id="yNext" aria-label="Следующий год">›</button></span><button class="addb" id="bAdd">＋ Добавить</button></div>
       <div id="list"></div>
       <div class="tot" id="tot"></div>
     </div>
