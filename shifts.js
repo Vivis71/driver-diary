@@ -559,10 +559,10 @@ function shiftBtnPaint() {
     if (b) b.classList.toggle('dim', !open);
 }
 // дата серым, время голубым: одно правило для всех строк на главной
-function dtc(str) {
+function dtc(str, tc) {
     const p = String(str).split(' ');
     const t = p.pop();
-    return `<span style="color:#cfd4e6;">${p.join(' ')}</span> <span style="color:#8ab4ff;">${t}</span>`;
+    return `<span style="color:#cfd4e6;">${p.join(' ')}</span> <span style="color:${tc || '#8ab4ff'};">${t}</span>`;
 }
 function renderShiftInfo() {
     ensureWeeks(userProfile);
@@ -584,9 +584,9 @@ function renderShiftInfo() {
             const le = fmtDT(weekLastClosedEnd(cw));
             weekInfo.innerHTML = `<span style="color:var(--mut);">Неделя: ${noYearW(userProfile.weekStart)} → ${noYearW(le)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Каденция закончилась, неделя завершена</span>`;
         } else if (weekPast144(cw, nowW())) {
-            weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → <span style="color:var(--yellow);">${noYearW(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
+            weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → ${dtc(noYearW(endStr), 'var(--yellow)')}<span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
         } else {
-            weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → <span style="color:var(--yellow);">${noYearW(endStr)}</span>`;
+            weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → ${dtc(noYearW(endStr), 'var(--yellow)')}`;
         }
     } else {
         weekInfo.innerText = "Неделя: не начата";
@@ -617,9 +617,9 @@ function renderShiftInfo() {
         try {
             const d = (typeof restDaily === 'function') ? restDaily() : null;
             if (d && d.open) {
-                const col = d.lvl === 'rd' ? '#f87171' : d.lvl === 'am' ? '#f5a524' : '#e9ecf4';
+                const col = d.lvl === 'rd' ? '#f87171' : d.lvl === 'am' ? '#f5a524' : '#8ab4ff';
                 const sameDay = jD(d.eff) === jD(d.now);
-                lim = ` <span style="color:${col};">(${sameDay ? 'не позднее ' : 'до '}${(sameDay ? '' : JWD[new Date(d.eff).getDay()] + ' ') + jT(d.eff)})</span>`;
+                lim = ` <span style="color:#cfd4e6;">(${sameDay ? 'не позднее ' : 'до ' + JWD[new Date(d.eff).getDay()] + ' '}<span style="color:${col};">${jT(d.eff)}</span>)</span>`;
             }
         } catch (e) {}
         shiftEndInfo.innerHTML = 'Смена закончена: —' + lim;
