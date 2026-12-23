@@ -75,7 +75,7 @@
                         <input type="text" id="inputFirstName" placeholder="" 
                             class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 uppercase focus:outline-none focus:border-[#f5a524]">
                     </div>
-                    <div>
+                    <div id="setupDayWrap">
                         <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">День съезда домой</label>
                         <select id="selectHomeDay" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
                             <option value="Понедельник">Понедельник</option>
@@ -92,7 +92,8 @@
                         <select id="setupSched" onchange="toggleCustomSched('setup')" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
                             <option value="4-2">4 / 2 (4 недели работы, 2 дома)</option>
                             <option value="3-1">3 / 1 (3 недели работы, 1 дома)</option>
-                            <option value="custom">Свой</option>
+                            <option value="custom">Свой (кратно неделям)</option>
+                            <option value="free">Свободный</option>
                         </select>
                         <div id="setupSchedCustom" style="display:none;gap:8px;margin-top:6px;">
                             <input type="number" id="setupSchedWork" min="1" max="12" value="4" placeholder="Работа, недель" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;">
@@ -210,7 +211,7 @@
         <div class="bg-[#262b3d] border border-[#454d6b] p-4 rounded-2xl max-w-xs w-full space-y-3 text-left shadow-xl">
             <div class="text-sm font-bold text-[#f5a524] text-center">Настройки профиля</div>
             <div class="space-y-2 text-xs">
-                <div>
+                <div id="editDayWrap">
                     <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">День съезда домой</label>
                     <select id="editHomeDay" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
                         <option value="Понедельник">Понедельник</option>
@@ -235,7 +236,8 @@
                         <select id="editSched" onchange="toggleCustomSched('edit')" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
                             <option value="4-2">4 / 2 (4 недели работы, 2 дома)</option>
                             <option value="3-1">3 / 1 (3 недели работы, 1 дома)</option>
-                            <option value="custom">Свой</option>
+                            <option value="custom">Свой (кратно неделям)</option>
+                            <option value="free">Свободный</option>
                         </select>
                         <div id="editSchedCustom" style="display:none;gap:8px;margin-top:6px;">
                             <input type="number" id="editSchedWork" min="1" max="12" value="4" placeholder="Работа, недель" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;">

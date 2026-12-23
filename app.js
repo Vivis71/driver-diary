@@ -215,9 +215,12 @@
         function toggleCustomSched(prefix) {
             const v = document.getElementById(prefix + 'Sched').value;
             document.getElementById(prefix + 'SchedCustom').style.display = (v === 'custom') ? 'flex' : 'none';
+            const dw = document.getElementById(prefix + 'DayWrap');
+            if (dw) dw.style.display = (v === 'free') ? 'none' : '';
         }
         function schedFromControls(prefix) {
             const v = document.getElementById(prefix + 'Sched').value;
+            if (v === 'free') return { work: 4, home: 2, free: true };
             const clamp = (n, d) => { n = parseInt(n, 10); return (n >= 1 && n <= 12) ? n : d; };
             if (v === 'custom') {
                 return { work: clamp(document.getElementById(prefix + 'SchedWork').value, 4),
@@ -230,8 +233,10 @@
             const w = (sch && sch.work) || 4, h = (sch && sch.home) || 2;
             const key = w + '-' + h;
             const sel = document.getElementById(prefix + 'Sched');
-            if (key === '4-2' || key === '3-1') { sel.value = key; }
+            if (sch && sch.free) { sel.value = 'free'; }
+            else if (key === '4-2' || key === '3-1') { sel.value = key; }
             else { sel.value = 'custom'; }
+            toggleCustomSched(prefix);
             document.getElementById(prefix + 'SchedWork').value = w;
             document.getElementById(prefix + 'SchedHome').value = h;
             toggleCustomSched(prefix);
@@ -254,12 +259,12 @@
                 showToast('⚠️ Заполните имя и фамилию водителя!');
                 return;
             }
-            const day = document.getElementById('selectHomeDay').value;
+            const day = document.getElementById('selectHomeDay').value;   // для свободного графика не показывается, значение не используется
             const dest = document.getElementById('inputDestination').value.trim() || 'Warszawa';
             if (!isLatin(fname) || !isLatin(lname)) { showToast('⚠️ Имя и фамилия — только латиницей'); return; }
             if (!isLatin(dest)) { showToast('⚠️ Город — только латиницей'); return; }
             const sc = schedFromControls('setup');
-            const newProf = { fname, lname, day, dest, weekStart: null, shiftStart: null, shiftEnd: null, january1: null, events: [], night: { from: document.getElementById('setupNightFrom').value || '00:00', to: document.getElementById('setupNightTo').value || '04:00' }, schedule: { work: sc.work, home: sc.home, cadences: [], vacations: [], plan: null } };
+            const newProf = { fname, lname, day, dest, weekStart: null, shiftStart: null, shiftEnd: null, january1: null, events: [], night: { from: document.getElementById('setupNightFrom').value || '00:00', to: document.getElementById('setupNightTo').value || '04:00' }, schedule: { work: sc.work, home: sc.home, free: !!sc.free, cadences: [], vacations: [], plan: null } };
             profiles.push(newProf);
             saveProfilesStorage();
             selectProfile(profiles.length - 1);
@@ -367,12 +372,12 @@
         function saveProfileSettings() {
             const destNew = document.getElementById('editDestination').value.trim() || 'Warszawa';
             if (!isLatin(destNew)) { showToast('⚠️ Город — только латиницей'); return; }
-            userProfile.day = document.getElementById('editHomeDay').value;
+            const sc2 = schedFromControls('edit');
+            if (!sc2.free) userProfile.day = document.getElementById('editHomeDay').value;
             userProfile.dest = destNew;
             userProfile.night = { from: document.getElementById('editNightFrom').value || '00:00', to: document.getElementById('editNightTo').value || '04:00' };
-            const sc2 = schedFromControls('edit');
             const sched = ensureSchedule(userProfile);
-            sched.work = sc2.work; sched.home = sc2.home;
+            sched.work = sc2.work; sched.home = sc2.home; sched.free = !!sc2.free;
             profiles[currentProfileIndex] = userProfile;
             saveProfilesStorage();
             updateDashboard();

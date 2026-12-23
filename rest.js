@@ -87,7 +87,7 @@
     function homeInfo(cur) {
         try {
             var r = (typeof weekBlock === 'function') ? weekBlock(cur) : null;
-            if (!r || !r.blk) return null;
+            if (!r || !r.blk || r.blk.o) return null;      // свободный график: вахта без даты съезда — дома пока никто не собирается
             var u = new Date(r.blk.e * 86400000);
             return { day: r.blk.e, ms: new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()).getTime() };
         } catch (e) { return null; }
@@ -234,7 +234,7 @@
         else hint = '';
         h += row('Начать не позже', '<b style="font-size:16px;color:var(--txt);">' + wdt(m.limit) + '</b>' + (hint ? sub(hint) : ''), true);
         first = false;
-        h += row('Минимум', chip(pl.needReg ? '45:00' : '24:00', pl.needReg ? GREEN : AMB), first);
+h += row('Минимум', chip(pl.needReg ? '45:00' : '24:00', pl.needReg ? GREEN : AMB), first);
         return h + '</div>';
     }
     function debtCard(debts, now) {

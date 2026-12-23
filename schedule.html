@@ -256,11 +256,21 @@ function openVacList(){
 function openStart(defIso){
   var def = defIso || iso(todayN());
   openDlg('Начало каденции', 'Первый рабочий день вахты (день заезда).',
-    '<label class="lab" for="f1">Дата заезда</label><input type="date" id="f1" value="'+def+'">',
+    '<label class="lab" for="f1">Дата заезда</label><input type="date" id="f1" value="'+def+'">' + (sch.free ? '<label class="lab" for="f2" style="margin-top:10px">Планируемый съезд (можно не указывать)</label><input type="date" id="f2">' : ''),
     [{text:'Сохранить', cls:'main', fn:function(){
       var v = $('f1').value; if (!v){ toast('Выберите дату'); return false; }
       if (badYear(v)) return false;
       var n = dn(v);
+      if (sch.free){
+        var v2 = $('f2').value;
+        if (v2 && (badYear(v2) || v2 < v)){ if (v2 && v2 < v) toast('Съезд раньше заезда'); return false; }
+        sch.cadences = sch.cadences.filter(function(c){ return c.start !== v; });
+        sch.cadences.push({start:v, end:v2 || null});
+        sch.cadences.sort(function(a,b){ return a.start < b.start ? -1 : 1; });
+        save(); render();
+        toast('✅ Каденция начата: '+fmtY(n));
+        return;
+      }
       function commit(){
         sch.cadences = sch.cadences.filter(function(c){ return c.start !== v; });
         sch.cadences.push({start:v, end:null});
@@ -282,7 +292,7 @@ function openStart(defIso){
     }}, {text:'Отмена'}]);
 }
 function openEnd(defIso){
-  var open = sch.cadences.filter(function(c){ return !c.end; });
+  var open = sch.free ? sch.cadences.slice() : sch.cadences.filter(function(c){ return !c.end; });
   if (!open.length){ toast('Нет открытой каденции. Сначала «Начало каденции»'); return; }
   function pick(v){
     var best = null;
@@ -462,7 +472,9 @@ function vacCount(year){
 }
 function render(){
   var year = parseInt($('yearSel').value, 10), T = todayN(), vz = sch.visaEnd ? dn(sch.visaEnd) : null;
-  $('tplLine').textContent = 'График ' + sch.work + '/' + sch.home + ' · день заезда: ' + (prof.day || 'Суббота').toLowerCase();
+  $('tplLine').textContent = sch.free ? 'Свободный график · без плана вперёд' : 'График ' + sch.work + '/' + sch.home + ' · день заезда: ' + (prof.day || 'Суббота').toLowerCase();
+  $('bShift').style.display = sch.free ? 'none' : '';
+  $('emptyState').querySelector('.mut').textContent = sch.free ? 'Дата заезда и (по желанию) планируемый съезд. Дальше график показывает только то, что вы указали.' : 'Первый день вашей вахты. От неё построится график вперёд.';
 
   var over = activeOver(), tl = buildTimeline(over);
 

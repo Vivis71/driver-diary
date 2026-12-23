@@ -46,8 +46,11 @@ function buildTimeline(over){
 
   var lastEnd = null, openInfo = null;
   for (var i = 0; i < cad.length; i++){
-    var c = cad[i], nxt = cad[i+1], e = c.e;
-    if (e === null){
+    var c = cad[i], nxt = cad[i+1], e = c.e, open = false;
+    if (e === null && sch.free){
+      e = nxt ? nxt.s - 1 : Math.max(T, c.s);      // свободный график: незакрытая каденция идёт до сегодня, прогноза нет
+      open = true;
+    } else if (e === null){
       var p0 = workEndFrom(c.s, N, W);
       if (!nxt){
         var oe = takeNear(ends, p0, c.s), pe;
@@ -59,6 +62,7 @@ function buildTimeline(over){
     if (nxt) e = Math.min(e, nxt.s - 1);
     if (e < c.s) e = c.s;
     mark(c.s, e, 'w');
+    if (open && !nxt) blocks[blocks.length - 1].o = true;
     if (nxt) mark(e+1, nxt.s-1, 'h'); else lastEnd = e;
   }
 
@@ -78,7 +82,7 @@ function buildTimeline(over){
   }
 
   var horizon = Math.max(T, lastEnd) + 365*3 + 60, end = lastEnd;
-  while (true){
+  while (!sch.free){
     var a = attach(arrivalAfter(end, M, W), end);
     var ea = takeNear(arrs, a, end + 1);
     if (ea){ applied.push({k:'arr', d:ea.d, from:a}); a = ea.n; }
@@ -141,6 +145,7 @@ function okDate(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s
 function okNum(n, d){ n = parseInt(n, 10); return (n >= 1 && n <= 12) ? n : d; }
 function clean(s){
   var c = Object.assign({}, s);
+  c.free = !!s.free;
   c.visaEnd = okDate(s.visaEnd) ? s.visaEnd : null;
   c.work = okNum(s.work, 4); c.home = okNum(s.home, 2);
   c.cadences = (s.cadences || []).filter(function(x){ return x && okDate(x.start); }).map(function(x){ return {start:x.start, end: okDate(x.end) ? x.end : null}; });
