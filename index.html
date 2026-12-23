@@ -75,18 +75,6 @@
                         <input type="text" id="inputFirstName" placeholder="" 
                             class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 uppercase focus:outline-none focus:border-[#f5a524]">
                     </div>
-                    <div id="setupDayWrap">
-                        <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">День съезда домой</label>
-                        <select id="selectHomeDay" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
-                            <option value="Понедельник">Понедельник</option>
-                            <option value="Вторник">Вторник</option>
-                            <option value="Среда">Среда</option>
-                            <option value="Четверг">Четверг</option>
-                            <option value="Пятница">Пятница</option>
-                            <option value="Суббота" selected>Суббота</option>
-                            <option value="Воскресенье">Воскресенье</option>
-                        </select>
-                    </div>
                     <div>
                         <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">График вахты</label>
                         <select id="setupSched" onchange="toggleCustomSched('setup')" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
@@ -99,6 +87,18 @@
                             <input type="number" id="setupSchedWork" min="1" max="12" value="4" placeholder="Работа, недель" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;">
                             <input type="number" id="setupSchedHome" min="1" max="12" value="2" placeholder="Дома, недель" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]" style="flex:1;min-width:0;">
                         </div>
+                    </div>
+                    <div id="setupDayWrap">
+                        <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">День съезда домой</label>
+                        <select id="selectHomeDay" class="w-full bg-[#1c2030] border border-[#454d6b] rounded-lg px-2.5 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-[#f5a524]">
+                            <option value="Понедельник">Понедельник</option>
+                            <option value="Вторник">Вторник</option>
+                            <option value="Среда">Среда</option>
+                            <option value="Четверг">Четверг</option>
+                            <option value="Пятница">Пятница</option>
+                            <option value="Суббота" selected>Суббота</option>
+                            <option value="Воскресенье">Воскресенье</option>
+                        </select>
                     </div>
                     <div>
                         <label class="text-[10px] uppercase text-gray-400 font-semibold block mb-1">Направление съезда (город)</label>
