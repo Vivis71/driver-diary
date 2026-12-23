@@ -558,6 +558,12 @@ function shiftBtnPaint() {
     if (a) a.classList.toggle('dim', open);
     if (b) b.classList.toggle('dim', !open);
 }
+// дата серым, время голубым: одно правило для всех строк на главной
+function dtc(str) {
+    const p = String(str).split(' ');
+    const t = p.pop();
+    return `<span style="color:#cfd4e6;">${p.join(' ')}</span> <span style="color:#8ab4ff;">${t}</span>`;
+}
 function renderShiftInfo() {
     ensureWeeks(userProfile);
     syncLegacy(userProfile);
@@ -578,9 +584,9 @@ function renderShiftInfo() {
             const le = fmtDT(weekLastClosedEnd(cw));
             weekInfo.innerHTML = `<span style="color:var(--mut);">Неделя: ${noYearW(userProfile.weekStart)} → ${noYearW(le)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Каденция закончилась, неделя завершена</span>`;
         } else if (weekPast144(cw, nowW())) {
-            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYearW(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYearW(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
+            weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → <span style="color:var(--yellow);">${noYearW(endStr)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
         } else {
-            weekInfo.innerHTML = `Неделя: <span style="color:var(--txt);">${noYearW(userProfile.weekStart)}</span> → <span style="color:var(--yellow);">${noYearW(endStr)}</span>`;
+            weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → <span style="color:var(--yellow);">${noYearW(endStr)}</span>`;
         }
     } else {
         weekInfo.innerText = "Неделя: не начата";
@@ -591,11 +597,11 @@ function renderShiftInfo() {
     if (pauseOn) {
         // смена закрыта: показываем паузу — с какого времени и сколько идёт
         const pe = parseDT(userProfile.shiftEnd), mins = pe !== null ? Math.max(0, Math.floor((nowW() - pe) / 60000)) : 0;
-        const dd = Math.floor(mins / 1440), hh = Math.floor((mins % 1440) / 60), mm = mins % 60;
-        const dur = (dd ? dd + ' д ' : '') + (dd || hh ? hh + ' ч ' : '') + mm + ' мин';
-        shiftInfo.innerHTML = `Пауза: <span style="color:#e9ecf4;">${dur}</span>`;
+        const hh = Math.floor(mins / 60), mm = mins % 60;
+        const dur = hh + ' ч ' + mm + ' мин';
+        shiftInfo.innerHTML = `Пауза: <span style="color:#4ade80;font-weight:600;">${dur}</span>`;
     } else if (userProfile.shiftStart) {
-        shiftInfo.innerHTML = `Смена началась: <span style="color:#e9ecf4;">${noYear(userProfile.shiftStart)}</span>`;
+        shiftInfo.innerHTML = `Смена началась: ${dtc(noYear(userProfile.shiftStart))}`;
     } else {
         shiftInfo.innerText = "Смена началась: —";
     }
@@ -603,9 +609,9 @@ function renderShiftInfo() {
     const shiftEndInfo = document.getElementById('displayShiftEnd');
     if (pauseOn) {
         const same = userProfile.shiftStart.split(' ')[0] === userProfile.shiftEnd.split(' ')[0];
-        shiftEndInfo.innerHTML = `Последняя смена: <span style="color:#e9ecf4;">${noYear(userProfile.shiftStart)} → ${same ? userProfile.shiftEnd.split(' ')[1] : noYear(userProfile.shiftEnd)}</span>`;
+        shiftEndInfo.innerHTML = `Последняя смена: ${dtc(noYear(userProfile.shiftStart))} → ${same ? '<span style="color:#8ab4ff;">' + userProfile.shiftEnd.split(' ')[1] + '</span>' : dtc(noYear(userProfile.shiftEnd))}`;
     } else if (userProfile.shiftEnd) {
-        shiftEndInfo.innerHTML = `Смена закончена: <span style="color:#e9ecf4;">${noYear(userProfile.shiftEnd)}</span>`;
+        shiftEndInfo.innerHTML = `Смена закончена: ${dtc(noYear(userProfile.shiftEnd))}`;
     } else {
         let lim = '';
         try {
