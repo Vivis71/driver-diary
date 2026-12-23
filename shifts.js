@@ -587,14 +587,24 @@ function renderShiftInfo() {
     }
 
     const shiftInfo = document.getElementById('displayShiftStart');
-    if (userProfile.shiftStart) {
+    const pauseOn = !!(userProfile.shiftEnd && userProfile.shiftStart && weekClosedByCadence(curWeek()) !== true);
+    if (pauseOn) {
+        // смена закрыта: показываем паузу — с какого времени и сколько идёт
+        const pe = parseDT(userProfile.shiftEnd), mins = pe !== null ? Math.max(0, Math.floor((nowW() - pe) / 60000)) : 0;
+        const dd = Math.floor(mins / 1440), hh = Math.floor((mins % 1440) / 60), mm = mins % 60;
+        const dur = (dd ? dd + ' д ' : '') + (dd || hh ? hh + ' ч ' : '') + mm + ' мин';
+        shiftInfo.innerHTML = `Пауза: <span style="color:#e9ecf4;">${dur}</span>`;
+    } else if (userProfile.shiftStart) {
         shiftInfo.innerHTML = `Смена началась: <span style="color:#e9ecf4;">${noYear(userProfile.shiftStart)}</span>`;
     } else {
         shiftInfo.innerText = "Смена началась: —";
     }
 
     const shiftEndInfo = document.getElementById('displayShiftEnd');
-    if (userProfile.shiftEnd) {
+    if (pauseOn) {
+        const same = userProfile.shiftStart.split(' ')[0] === userProfile.shiftEnd.split(' ')[0];
+        shiftEndInfo.innerHTML = `Последняя смена: <span style="color:#e9ecf4;">${noYear(userProfile.shiftStart)} → ${same ? userProfile.shiftEnd.split(' ')[1] : noYear(userProfile.shiftEnd)}</span>`;
+    } else if (userProfile.shiftEnd) {
         shiftEndInfo.innerHTML = `Смена закончена: <span style="color:#e9ecf4;">${noYear(userProfile.shiftEnd)}</span>`;
     } else {
         let lim = '';
