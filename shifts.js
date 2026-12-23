@@ -601,9 +601,9 @@ function renderShiftInfo() {
         const dur = hh + ' ч ' + mm + ' мин';
         shiftInfo.innerHTML = `Пауза: <span style="color:#4ade80;font-weight:600;">${dur}</span>`;
     } else if (userProfile.shiftStart) {
-        shiftInfo.innerHTML = `Смена началась: ${dtc(noYear(userProfile.shiftStart))}`;
+        shiftInfo.innerHTML = `${userProfile.shiftEnd ? 'Смена началась' : 'Смена открыта'}: ${dtc(noYear(userProfile.shiftStart))}`;
     } else {
-        shiftInfo.innerText = "Смена началась: —";
+        shiftInfo.innerText = "Смена открыта: —";
     }
 
     const shiftEndInfo = document.getElementById('displayShiftEnd');
@@ -619,10 +619,10 @@ function renderShiftInfo() {
             if (d && d.open) {
                 const col = d.lvl === 'rd' ? '#f87171' : d.lvl === 'am' ? '#f5a524' : '#8ab4ff';
                 const sameDay = jD(d.eff) === jD(d.now);
-                lim = ` <span style="color:#cfd4e6;">(${sameDay ? 'не позднее ' : 'до ' + JWD[new Date(d.eff).getDay()] + ' '}<span style="color:${col};">${jT(d.eff)}</span>)</span>`;
+                lim = `Закрыть не позднее: <span style="color:#cfd4e6;">${sameDay ? '' : JWD[new Date(d.eff).getDay()] + ' '}</span><span style="color:${col};">${jT(d.eff)}</span>`;
             }
         } catch (e) {}
-        shiftEndInfo.innerHTML = 'Смена закончена: —' + lim;
+        shiftEndInfo.innerHTML = lim || 'Смена закончена: —';
     }
     if (typeof restPaint === 'function') restPaint();
     fitShiftBlock();
