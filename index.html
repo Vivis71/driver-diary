@@ -156,10 +156,10 @@
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto 4px;"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M16 19h6"/><path d="M19 16v6"/></svg>Начало недели
                 </button>
                 <button id="btnShiftStart" onclick="startShiftAction()" class="sbtn sg text-gray-100" style="border-radius:12px;padding:8px 2px;font-size:12px;font-weight:600;line-height:1.25;">
-                    <span class="sic"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></span>Начало смены
+                    <span class="sic"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></span>Открыть смену
                 </button>
                 <button id="btnShiftEnd" onclick="endShiftAction()" class="sbtn sr text-gray-100" style="border-radius:12px;padding:8px 2px;font-size:12px;font-weight:600;line-height:1.25;">
-                    <span class="sic"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg></span>Конец смены
+                    <span class="sic"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg></span>Закрыть смену
                 </button>
             </div>
             <!-- Блок диспетчера -->
@@ -181,7 +181,7 @@
                 <button onclick="goSub('stay.html')" class="bg-[#2f3550] border border-[#454d6b]" style="border-radius:12px;padding:7px 2px;font-size:11px;line-height:1.3;color:var(--txt);"><span style="color:var(--vac);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto 3px;"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Пребывание</button>
             </div>
             <!-- Дни пребывания: В РБ / Вне РБ -->
-            <div class="bg-[#262b3d] p-2.5 rounded-xl border border-[#343a52]">
+            <div class="bg-[#262b3d] p-2.5 rounded-xl border border-[#343a52]" style="padding-top:8px;padding-bottom:8px;">
                 <div class="stayhd" onclick="goSub('stay.html')" role="button" aria-label="Пребывание"><span>ДНИ ПРЕБЫВАНИЯ</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></div>
                 <div class="staytab" onclick="goSub('stay.html')" role="button">
                     <div class="c by" id="byBox">
@@ -194,7 +194,7 @@
                         <div style="font-size:25px;font-weight:700;color:var(--mut);line-height:1.1;" id="mainDaysOut">—</div>
                     </div>
                 </div>
-                <div id="stayBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <div id="stayBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
                     <button id="btnIn" onclick="confirmBorder('Въезд в РБ')" class="staybtn in"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10"/><path d="M17 8v9h-9"/></svg>Въезд в РБ</button>
                     <button id="btnOut" onclick="confirmBorder('Выезд из РБ')" class="staybtn out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10"/><path d="M8 7h9v9"/></svg>Выезд из РБ</button>
                 </div>
