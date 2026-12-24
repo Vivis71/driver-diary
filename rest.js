@@ -248,7 +248,7 @@ h += row('Минимум', chip(pl.needReg ? '45 ч' : '24 ч', pl.needReg ? GRE
             else if (d.dl < now) { k = RED; tail = '<span style="font-size:14px;font-weight:600;color:' + k.c + ';">срок прошёл</span>' + sub('была до ' + wd(d.dl)); }
             else { k = n <= 3 ? RED : n <= 7 ? AMB : BLUE; tail = '<span style="font-size:14px;font-weight:600;color:' + k.c + ';">до ' + wd(d.dl) + '</span>' + sub('ещё ' + n + ' дн.'); }
             h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;' + (i ? 'border-top:1px solid #343a52;' : '') + '">'
-                + '<span style="font-size:18px;font-weight:600;color:var(--txt);"><span style="color:' + k.c + ';font-size:14px;">●</span> ' + durT(d.amt) + '</span>'
+                + '<span style="font-size:18px;font-weight:600;color:var(--txt);white-space:nowrap;flex-shrink:0;"><span style="color:' + k.c + ';font-size:14px;">●</span> ' + durT(d.amt) + '</span>'
                 + '<span style="text-align:right;">' + tail + '</span></div>';
         });
         return h + '</div>';
