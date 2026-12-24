@@ -207,6 +207,7 @@
     function tick() {
         try {
             paint();
+            if (typeof renderShiftInfo === 'function' && typeof userProfile !== 'undefined' && userProfile && userProfile.shiftEnd) renderShiftInfo();
             var m = document.getElementById('restModal'); if (m && m.style.display === 'flex') render();
             if (typeof renderShiftInfo === 'function' && typeof userProfile !== 'undefined' && userProfile) renderShiftInfo();
         } catch (e) {}
@@ -299,7 +300,7 @@ h += row('Минимум', chip(pl.needReg ? '45:00' : '24:00', pl.needReg ? GRE
 
     var html = '<div id="restModal" onclick="if(event.target===this)closeRest()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center;padding:12px;z-index:65;">'
         + '<div style="background:#262b3d;border:1px solid #343a52;border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;">'
-        + '<div style="font-size:17px;font-weight:600;margin-bottom:10px;">Отдых</div>'
+        + '<div style="font-size:17px;font-weight:600;margin-bottom:10px;">Смена и отдых</div>'
         + '<div id="restBody" style="overflow-y:auto;"></div>'
         + '<button onclick="closeRest()" style="margin-top:2px;border:1.5px solid #454d6b;background:transparent;color:#e9ecf4;border-radius:12px;padding:12px;font-size:14px;font-weight:600;">Закрыть</button>'
         + '</div></div>';
