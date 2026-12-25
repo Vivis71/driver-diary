@@ -227,6 +227,7 @@
             + '<span style="font-size:14px;color:var(--txt);">' + a + '</span><span style="text-align:right;">' + b + '</span></div>';
     }
     function sub(t) { return '<div style="font-size:12px;color:var(--mut);margin-top:3px;">' + t + '</div>'; }
+    function subS(t) { return '<div style="font-size:11px;color:var(--mut);margin-top:2px;line-height:1.25;">' + t + '</div>'; }
     function dayDiff(a, b) { var x = new Date(a), y = new Date(b); return Math.round((new Date(y.getFullYear(), y.getMonth(), y.getDate()).getTime() - new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()) / DAY); }
     function restCard(m) {
         var pl = m.plan, h = '<div style="' + CARD + '"><div style="' + CAP + '">Недельный отдых</div>', first = true;
@@ -244,11 +245,11 @@ h += row('Минимум', chip(pl.needReg ? '45 ч' : '24 ч', pl.needReg ? GRE
         var h = '<div style="' + CARD + '"><div style="' + CAP + '">Компенсация</div>';
         sorted.forEach(function (d, i) {
             var k, tail, n = dayDiff(now, d.dl);
-            if (d.home) { k = GREEN; tail = '<span style="font-size:14px;font-weight:600;color:' + k.c + ';">закрывается съездом домой</span>' + sub('срок ' + wd(d.dl)); }
-            else if (d.dl < now) { k = RED; tail = '<span style="font-size:14px;font-weight:600;color:' + k.c + ';">срок прошёл</span>' + sub('была до ' + wd(d.dl)); }
-            else { k = n <= 3 ? RED : n <= 7 ? AMB : BLUE; tail = '<span style="font-size:14px;font-weight:600;color:' + k.c + ';">до ' + wd(d.dl) + '</span>' + sub('ещё ' + n + ' дн.'); }
-            h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;' + (i ? 'border-top:1px solid #343a52;' : '') + '">'
-                + '<span style="font-size:18px;font-weight:600;color:var(--txt);white-space:nowrap;flex-shrink:0;"><span style="color:' + k.c + ';font-size:14px;">●</span> ' + durT(d.amt) + '</span>'
+            if (d.home) { k = GREEN; tail = '<span style="font-size:12.5px;font-weight:600;line-height:1.25;color:' + k.c + ';">закрывается съездом домой</span>' + subS('срок ' + wd(d.dl)); }
+            else if (d.dl < now) { k = RED; tail = '<span style="font-size:12.5px;font-weight:600;line-height:1.25;color:' + k.c + ';">срок прошёл</span>' + subS('была до ' + wd(d.dl)); }
+            else { k = n <= 3 ? RED : n <= 7 ? AMB : BLUE; tail = '<span style="font-size:12.5px;font-weight:600;line-height:1.25;color:' + k.c + ';">до ' + wd(d.dl) + '</span>' + subS('ещё ' + n + ' дн.'); }
+            h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;' + (i ? 'border-top:1px solid #343a52;' : '') + '">'
+                + '<span style="font-size:16px;font-weight:600;color:var(--txt);white-space:nowrap;flex-shrink:0;"><span style="color:' + k.c + ';font-size:14px;">●</span> ' + durT(d.amt) + '</span>'
                 + '<span style="text-align:right;">' + tail + '</span></div>';
         });
         return h + '</div>';
