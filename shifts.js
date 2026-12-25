@@ -581,8 +581,16 @@ function renderShiftInfo() {
         const cw = curWeek();
         const closed = weekClosedByCadence(cw) === true;
         if (closed) {
-            const le = fmtDT(weekLastClosedEnd(cw));
-            weekInfo.innerHTML = `<span style="color:var(--mut);">Неделя: ${noYearW(userProfile.weekStart)} → ${noYearW(le)}</span><span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Каденция закончилась, неделя завершена</span>`;
+            let nx = '';
+            try {
+                const tl = window.planTimeline(userProfile.schedule, userProfile.day || 'Суббота');
+                const nb = tl && !tl.empty ? tl.where(tl, tl.T).next : null;
+                if (nb) {
+                    const dd = new Date(nb.s * 86400000);
+                    nx = `<span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Следующий заезд: <span style="color:#cfd4e6;">${JWD[dd.getUTCDay()]} ${jPad(dd.getUTCDate())}.${jPad(dd.getUTCMonth() + 1)}</span></span>`;
+                }
+            } catch (e) {}
+            weekInfo.innerHTML = `<span style="color:var(--mut);display:block;padding-bottom:${nx ? '0' : '5px'};">Каденция завершена</span>${nx}`;
         } else if (weekPast144(cw, nowW())) {
             weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → ${dtc(noYearW(endStr), 'var(--yellow)')}<span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
         } else {
@@ -593,6 +601,9 @@ function renderShiftInfo() {
     }
 
     const shiftInfo = document.getElementById('displayShiftStart');
+    const cadDone = !!userProfile.weekStart && weekClosedByCadence(curWeek()) === true;
+    shiftInfo.style.display = cadDone ? 'none' : '';
+    document.getElementById('displayShiftEnd').style.display = cadDone ? 'none' : '';
     const pauseOn = !!(userProfile.shiftEnd && userProfile.shiftStart && weekClosedByCadence(curWeek()) !== true);
     if (pauseOn) {
         // смена закрыта: показываем паузу — с какого времени и сколько идёт
