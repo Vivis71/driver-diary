@@ -123,7 +123,7 @@ function confirmStartWeek() {
 }
 function closeWeekModal(ok) {
     document.getElementById('weekModal').classList.add('hidden');
-    if (ok) startWeekNow();
+    if (ok) { if (homeNow()) askArrive(startWeekNow); else startWeekNow(); }
 }
 // Новая неделя: прошлая закрывается по концу её последней закрытой смены
 function startWeekNow() {
@@ -152,10 +152,35 @@ function doStartShift() {
     persistJournal();
     showToast(`✅ Смена начата:\n${now}`);
 }
+// По графику сегодня дома (каденции нет)? Только для обычного графика с заданными каденциями.
+function homeNow() {
+    try {
+        const sc = userProfile && userProfile.schedule;
+        if (!sc || sc.free || typeof window.planTimeline !== 'function') return false;
+        const tl = window.planTimeline(sc, userProfile.day || 'Суббота');
+        if (!tl || tl.empty) return false;
+        return !tl.where(tl, tl.T).cur;
+    } catch (e) { return false; }
+}
+// Заезд сегодня: будущие заезды в графике убираем, ставим каденцию с сегодняшнего дня
+function moveArrivalToToday() {
+    const sc = userProfile.schedule, p = fmtDT(nowW()).split(' ')[0].split('.');
+    const todayIso = p[2] + '-' + p[1] + '-' + p[0];
+    const dnum = x => { const q = String(x).split('-'); return Math.round(Date.UTC(+q[0], +q[1] - 1, +q[2]) / 86400000); };
+    const n = dnum(todayIso), win = (window.Plan && Plan.EDIT_WIN) || 21;
+    sc.cadences = (sc.cadences || []).filter(c => c.start < todayIso);
+    sc.cadences.push({ start: todayIso, end: null });
+    sc.cadences.sort((a, b) => a.start < b.start ? -1 : 1);
+    sc.edits = (sc.edits || []).filter(x => !(x.k === 'arr' && Math.abs(dnum(x.d) - n) <= win));
+}
+function askArrive(then) {
+    flowConfirm('Начать новую вахту?', 'По графику сейчас ты дома. Вахта начнётся сегодня, заезд в графике переносится на сегодня (запланированный заезд заменится).', 'Начать', () => { moveArrivalToToday(); then(); });
+}
 function startShiftAction() {
     const cur = curWeek();
-    if (!cur) { startWeekNow(); return; }
+    if (!cur) { if (homeNow()) askArrive(startWeekNow); else startWeekNow(); return; }
     if (weekClosedByCadence(cur) === true) {
+        if (homeNow()) { askArrive(startWeekNow); return; }
         flowConfirm('Начать новую неделю?', `Каденция, в которой началась неделя (${noYearStr(cur.start)}), закончилась по графику. Неделя начнётся сейчас вместе со сменой.`, 'Начать', startWeekNow);
         return;
     }
@@ -581,7 +606,8 @@ function renderShiftInfo() {
         const cw = curWeek();
         const closed = weekClosedByCadence(cw) === true;
         if (closed) {
-            let nx = '';
+            let nx = '', cdEnd = '';
+            try { const le2 = weekLastClosedEnd(cw); if (le2) cdEnd = ' · ' + noYear(fmtDT(le2)).split(' ')[0]; } catch (e) {}
             try {
                 const tl = window.planTimeline(userProfile.schedule, userProfile.day || 'Суббота');
                 const nb = tl && !tl.empty ? tl.where(tl, tl.T).next : null;
@@ -590,7 +616,7 @@ function renderShiftInfo() {
                     nx = `<span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Следующий заезд: <span style="color:#cfd4e6;">${JWD[dd.getUTCDay()]} ${jPad(dd.getUTCDate())}.${jPad(dd.getUTCMonth() + 1)}</span></span>`;
                 }
             } catch (e) {}
-            weekInfo.innerHTML = `<span style="color:var(--mut);display:block;padding-bottom:${nx ? '0' : '5px'};">Каденция завершена</span>${nx}`;
+            weekInfo.innerHTML = `<span style="color:var(--mut);display:block;padding-bottom:${nx ? '0' : '5px'};">Каденция завершена${cdEnd}</span>${nx}`;
         } else if (weekPast144(cw, nowW())) {
             weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → ${dtc(noYearW(endStr), 'var(--yellow)')}<span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
         } else {
