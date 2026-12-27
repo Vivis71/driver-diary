@@ -480,7 +480,16 @@ function planRow(i, s, cur) {
     }
     if (!p) left = el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
       edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } });
-    body.appendChild(el('div', { class: 'pact' }, [left, el('span', { class: 'sp' }), el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } })]));
+    function mv(d) {
+      var j = i + d; if (j < 0 || j >= plan.length) return;
+      var t = plan[i]; plan[i] = plan[j]; plan[j] = t; savePlan();
+      openMap = {}; openMap[j] = true; draw();
+      var rows = $('res').children; if (rows[j] && rows[j].scrollIntoView) rows[j].scrollIntoView({ block: 'nearest' });
+    }
+    var up = el('button', { class: 'pbtn sm mvb', title: 'Поднять выше', 'aria-label': 'Поднять выше', onclick: function () { mv(-1); } }), dn = el('button', { class: 'pbtn sm mvb', title: 'Опустить ниже', 'aria-label': 'Опустить ниже', onclick: function () { mv(1); } });
+    up.innerHTML = ICO_UP; dn.innerHTML = ICO_DOWN; up.disabled = i === 0; dn.disabled = i === plan.length - 1;
+    if (left) left.classList.add('xs');
+    body.appendChild(el('div', { class: 'pact' }, [left, el('span', { class: 'sp' }), up, dn, el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } })]));
     w.appendChild(body);
   }
   return w;
