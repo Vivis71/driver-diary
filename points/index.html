@@ -1,1 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Мои точки</title>
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../sub.css">
+<style>
+.pbtn{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #6a74a0;background:linear-gradient(180deg,#434b6e,#343b5a);color:#e8ebf5;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:pointer}
+.pbtn.sm{min-height:34px;padding:4px 12px;font-size:13px;width:auto;border-radius:10px}
+.pbtn.acc{border-color:#f5a524;color:#f5a524}
+.pbtn.red{color:#f87171;border-color:#7a4048}
+.pt{border:1px solid #343a52;background:#262b3d;border-radius:12px;padding:10px 12px;margin-top:8px;display:grid;gap:5px}
+.pt .h{display:flex;gap:8px;align-items:center}
+.pt .n{font-weight:600;font-size:15px;flex:1;min-width:0;overflow-wrap:anywhere}
+.pt .a{color:#a3acc2;font-size:13px}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.tag.ok{background:rgba(74,222,128,.15);color:#4ade80}
+.tag.new{background:rgba(245,165,36,.18);color:#f5a524}
+.co{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.co span.l{color:#a3acc2;font-size:12px;width:48px;flex-shrink:0}
+.co b{font-size:15px;font-weight:600;flex:1;min-width:0}
+.nt{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:12px;overflow:auto}
+.sheet{background:#262b3d;border:1px solid #454d6b;border-radius:16px;padding:14px;width:100%;max-width:520px;display:grid;gap:8px}
+.sheet label{font-size:12px;color:#a3acc2;display:grid;gap:3px}
+.sheet input,.sheet textarea,.q{font:inherit;font-size:16px;color:#e8ebf5;background:#1c2030;border:1px solid #454d6b;border-radius:10px;padding:9px 10px;width:100%;box-sizing:border-box}
+.q{margin-top:8px}
+.msg{font-size:13px;color:#a3acc2;margin-top:8px;min-height:18px}
+.err{color:#f87171;font-size:13px;min-height:16px}
+.g2{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.g3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:6px;border-radius:3px;background:#1c2030;overflow:hidden;margin-top:8px;display:none}
+.bar i{display:block;height:100%;width:0;background:#f5a524}
+</style>
+</head>
+<body>
+<div class="app">
 
+  <div class="card row">
+    <span style="display:flex;align-items:center;gap:12px"><a class="back" href="../index.html" aria-label="Назад">←</a><span class="title">Мои точки</span></span>
+    <span class="mut" id="cnt" style="margin-left:auto">в базе: 0</span>
+  </div>
+
+  <div class="card">
+    <label class="pbtn" for="shot" style="margin:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h2l1.5-2h7L17 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>Добавить скриншот</label>
+    <input id="shot" type="file" accept="image/*" multiple hidden>
+    <div class="bar" id="bar"><i id="barI"></i></div>
+    <div class="msg" id="msg" role="status">Выбери один или несколько скриншотов рейсового плана.</div>
+    <div id="res"></div>
+    <button class="pbtn acc" id="addNew" style="display:none;margin-top:10px"></button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">База</b><button class="pbtn sm" id="addOne">+ Точка</button></div>
+    <input class="q" id="q" type="search" placeholder="Поиск: фирма, город, индекс">
+    <div id="base"></div>
+    <div class="g3" style="margin-top:12px"><button class="pbtn sm" id="exp" style="width:100%">Скачать копию</button><label class="pbtn sm" style="width:100%;margin:0">Загрузить<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+  </div>
+
+</div>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
