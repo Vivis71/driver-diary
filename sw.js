@@ -1,4 +1,4 @@
-const CACHE = 'driver-diary-v149';
+const CACHE = 'driver-diary-v151';
 const CORE = ['./', './index.html', './trailer.html', './points/index.html', './points/app.js', './schedule.html','./stay.html','./wallet.html','./income.html','./shifts.js', './plan.js', './common.js', './stay.js', './index.css', './app.js', './kassa.js', './rest.js', './backup.js', './nav.js', './theme.css', './sub.css', './style.css', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
