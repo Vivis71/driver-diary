@@ -69,8 +69,20 @@ async function prep(file) {
   x.putImageData(d, 0, 0);
   return c;
 }
-$('shot').onchange = async function (e) {
-  var files = [].slice.call(e.target.files); e.target.value = '';
+var queue = [];
+function qUpd() {
+  var n = queue.length;
+  $('build').style.display = n ? 'flex' : 'none';
+  $('clear').style.display = (n || stops.length) ? 'flex' : 'none';
+  if (n) say('Скриншотов: ' + n + '. Добавь ещё или нажми «Построить план».');
+}
+$('shot').onchange = function (e) {
+  [].slice.call(e.target.files).forEach(function (f) { queue.push(f); });
+  e.target.value = ''; qUpd();
+};
+$('clear').onclick = function () { queue = []; stops = []; say('Выбери один или несколько скриншотов рейсового плана.'); qUpd(); draw(); };
+$('build').onclick = async function () {
+  var files = queue.slice();
   if (!files.length) return;
   if (!window.Tesseract) { say('Распознавание не загрузилось. Нужен интернет при первом запуске.'); return; }
   var bar = $('bar'), bi = $('barI'); bar.style.display = 'block'; bi.style.width = '0';
@@ -94,6 +106,7 @@ $('shot').onchange = async function (e) {
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
   try { if (worker) await worker.terminate(); } catch (x) {}
   bar.style.display = 'none';
+  qUpd();
   draw();
 };
 
@@ -106,14 +119,27 @@ function copy(text, btn) {
 function coRow(label, c) {
   if (!c) return null;
   return el('div', { class: 'co' }, [el('span', { class: 'l', text: label }), el('b', { text: c }),
-    el('button', { class: 'pbtn sm', text: 'Копия', onclick: function (e) { copy(c, e.target); } })]);
+    copyBtn(null, c, 'Копировать координаты')]);
 }
 function addr(p) { return [p.street, [p.zip, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
+var ICO_COPY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+var ICO_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function copyBtn(q, raw, label) {
+  var b = el('button', { class: 'pbtn sm', 'aria-label': label || 'Копировать название и адрес', title: label || 'Копировать название и адрес', style: 'padding:4px 9px;flex-shrink:0' });
+  b.innerHTML = ICO_COPY;
+  b.onclick = function () {
+    var t = raw || [q.name, q.street, [q.zip, q.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    var done = function () { b.innerHTML = ICO_OK; setTimeout(function () { b.innerHTML = ICO_COPY; }, 1200); };
+    var fb = function () { var a = el('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); };
+    try { navigator.clipboard.writeText(t).then(done, fb); } catch (e) { fb(); }
+  };
+  return b;
+}
 function card(i, s, p) {
   var isNew = !p, q = p || s;
   var kids = [
     el('div', { class: 'h' }, [el('span', { class: 'n', text: (i != null ? (i + 1) + '. ' : '') + (q.name || '(без названия)') }), el('span', { class: 'tag ' + (isNew ? 'new' : 'ok'), text: isNew ? 'новая' : 'есть в базе' })]),
-    el('div', { class: 'a', text: addr(q) })
+    el('div', { style: 'display:flex;gap:8px;align-items:center' }, [el('div', { class: 'a', style: 'flex:1;min-width:0', text: addr(q) }), copyBtn(q)])
   ];
   if (p) {
     kids.push(coRow('Заезд', p.gate), coRow('Рампа', p.ramp));
@@ -190,5 +216,5 @@ $('imp').onchange = async function (e) {
   } catch (x) { say('Этот файл не подошёл.'); }
 };
 
-load(); draw();
+load(); draw(); qUpd();
 })();
