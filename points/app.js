@@ -15,7 +15,7 @@ var openMap = {}, openBase = {}, baseOpen = false, baseLim = 60, shots = [];
 /* ===== Вход (Supabase Auth, ссылка на почту) и права =====
    В коде НЕТ списка админов. Права (владелец / редактор, можно ли удалять) хранятся в таблице points_roles
    в Supabase и проверяются сервером (RLS). Здесь они только читаются, чтобы показывать нужные кнопки. */
-var K_AUTH = 'points_auth_v1', K_ME = 'points_me_v1', K_MAIL = 'points_mail_v1';
+var K_AUTH = 'points_auth_v1', K_ME = 'points_me_v1', K_MAIL = 'points_mail_v1', K_WAIT = 'points_wait_v1';
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 var session = lsGet(K_AUTH, null);
 var me = lsGet(K_ME, { role: '', edit: false, del: false });
@@ -78,14 +78,20 @@ function requireEdit(fn) {
 }
 function loginSheet() {
   var inp = el('input', { type: 'email', placeholder: 'Почта', autocomplete: 'email', inputmode: 'email' }); inp.value = lsGet(K_MAIL, '') || '';
+  var wait = lsGet(K_WAIT, null), resume = !!(wait && wait.mail && Date.now() - wait.at < 3600000);
+  if (resume) inp.value = wait.mail;
   var link = el('input', { type: 'text', placeholder: 'Вставь сюда ссылку из письма', autocomplete: 'off' });
-  var linkLbl = el('label', { style: 'display:none' }, [document.createTextNode('Ссылка из письма'), link]);
+  var pasteBtn = el('button', { class: 'pbtn sm', text: 'Вставить из буфера', onclick: async function () {
+    try { var t = await navigator.clipboard.readText(); if (t) { link.value = t.trim(); err.textContent = ''; } else err.textContent = 'Буфер пустой.'; }
+    catch (e) { err.textContent = 'Не удалось вставить сама. Нажми в поле и держи, выбери «Вставить».'; }
+  } });
+  var linkLbl = el('label', { style: resume ? '' : 'display:none' }, [document.createTextNode('Ссылка из письма'), link, pasteBtn]);
   var err = el('div', { class: 'err', role: 'alert' }), info = el('div', { class: 'msg' });
   function setSession(d) {
     session = { access: d.access_token, refresh: d.refresh_token || '', exp: nowS() + (+d.expires_in || 3600) };
     lsSet(K_AUTH, session);
   }
-  var ok = el('button', { class: 'pbtn acc', text: 'Войти', style: 'display:none', onclick: async function () {
+  var ok = el('button', { class: 'pbtn acc', text: 'Войти', style: resume ? '' : 'display:none', onclick: async function () {
     var txt = link.value.trim(), mail = inp.value.trim().toLowerCase();
     if (!txt) { err.textContent = 'Вставь ссылку из письма.'; return; }
     err.textContent = ''; ok.disabled = true; ok.textContent = 'Проверяю…';
@@ -107,7 +113,7 @@ function loginSheet() {
         if (!r.ok || !d.access_token) throw new Error(r.status === 429 ? 'Слишком часто. Подожди минуту.' : 'Ссылка не подошла: она устарела или уже использована. Запроси новое письмо и не открывай ссылку, а только копируй.');
       }
       setSession(d);
-      closeSheet(); await loadMe(); draw(); say('Вход выполнен.'); sync();
+      lsSet(K_WAIT, null); closeSheet(); await loadMe(); draw(); say('Вход выполнен.'); sync();
     } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Нет связи.' : e.message; ok.textContent = 'Войти'; }
     ok.disabled = false;
   } });
@@ -120,13 +126,15 @@ function loginSheet() {
       var d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(r.status === 429 ? 'Слишком часто. Подожди минуту и попробуй снова.' : (d.msg || d.message || d.error_description || 'Ошибка ' + r.status) + (r.status === 422 || r.status === 400 ? ' (возможно, эта почта не приглашена)' : ''));
       info.textContent = 'Письмо отправлено на ' + mail + '. Ссылку НЕ открывай: нажми на неё и держи, выбери «Копировать адрес ссылки» и вставь ниже.';
+      lsSet(K_WAIT, { mail: mail, at: Date.now() });
       linkLbl.style.display = ''; ok.style.display = ''; send.textContent = 'Отправить письмо ещё раз'; link.focus();
     } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Нет связи.' : e.message; send.textContent = 'Отправить письмо'; }
     send.disabled = false;
   } });
   $('sheet').replaceChildren(el('b', { text: 'Вход для редакторов' }), el('div', { class: 'mut', style: 'font-size:12px', text: 'Пришлём письмо со ссылкой. Править точки могут только те, кому владелец выдал права.' }),
     el('label', {}, [document.createTextNode('Почта'), inp]), linkLbl, err, info, el('div', { class: 'g3' }, [send, ok, el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]));
-  $('ov').style.display = 'flex'; document.body.style.overflow = 'hidden';
+  if (resume) { info.textContent = 'Письмо уже отправлено на ' + wait.mail + '. Вставь ссылку из него. Если письма нет, отправь ещё раз.'; send.textContent = 'Отправить письмо ещё раз'; }
+  $('ov').style.alignItems = 'flex-start'; $('ov').style.display = 'flex'; document.body.style.overflow = 'hidden';
 }
 async function logout() {
   try { if (session) await fetch(SB_URL + '/auth/v1/logout', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + session.access } }); } catch (e) {}
@@ -459,9 +467,9 @@ function planRow(i, s, cur) {
   st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
   var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
   var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; draw(); } }, [
-    num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country),
-    el('span', { class: 'nm' }, [el('span', { text: q.name || '(без названия)' }), el('span', { class: 'ct', text: q.city ? ' ' + q.city : '' })]),
-    st, ch]);
+    el('div', { class: 'ph1' }, [num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country), el('span', { class: 'sp' }), st, ch]),
+    el('div', { class: 'nm', text: q.name || '(без названия)' }),
+    addr(q) ? el('div', { class: 'sb', text: addr(q) }) : null]);
   w.appendChild(head);
   if (isOpen) {
     var body = el('div', { class: 'pb' }, detail(q));
@@ -497,7 +505,8 @@ function shotsUpd() {
   $('shotN').textContent = n ? 'Выбрано снимков: ' + n : '';
   $('build').style.display = n ? 'flex' : 'none';
   $('reset').style.display = n ? 'flex' : 'none';
-  if (n) say('Добавь ещё снимки или нажми «Создать план».');
+  $('build').textContent = plan.length ? 'Добавить в план' : 'Создать план';
+  if (n) say('Добавь ещё снимки или нажми «' + (plan.length ? 'Добавить в план' : 'Создать план') + '».');
 }
 function addShots(e) { [].slice.call(e.target.files).forEach(function (f) { shots.push(f); }); e.target.value = ''; shotsUpd(); }
 $('gal').onchange = addShots; $('cam').onchange = addShots;
@@ -506,9 +515,8 @@ $('build').onclick = async function () {
   var files = shots.slice();
   if (!files.length || !ready) return;
   if (!window.Tesseract) { say('Распознавание не загрузилось. Нужен интернет при первом запуске.'); return; }
-  if (plan.length && !window.confirm('Заменить текущий план новым?')) return;
   var bar = $('bar'), bi = $('barI'); bar.style.display = 'block'; bi.style.width = '0';
-  var found = [], worker = null, lastRaw = '';
+  var found = plan.slice(), had = plan.length, worker = null, lastRaw = '';
   try {
     say('Готовлю распознавание…');
     var cur = 0;
@@ -526,7 +534,9 @@ $('build').onclick = async function () {
         if (dup) { if (!dup.dt && s.dt) dup.dt = s.dt; if (!dup.act && s.act) dup.act = s.act; } else found.push(s);
       });
     }
-    plan = found.map(function (s) { s.done = false; return s; }); openMap = {}; savePlan(); shots = [];
+    found.forEach(function (s) { if (s.done === undefined) s.done = false; });
+    var added = found.length - had;
+    plan = found; savePlan(); shots = [];
     /* значки загрузки/выгрузки у точно найденных точек дописываются сами, дата изменения при этом не меняется */
     var seen = {};
     plan.forEach(function (s) {
@@ -534,7 +544,7 @@ $('build').onclick = async function () {
       if (m && m.sure && s.act && !m.p[s.act]) { var pr = seen[m.p.id] || (seen[m.p.id] = {}); pr[s.act] = true; }
     });
     Object.keys(seen).forEach(function (id) { enqueue({ type: 'upd', id: id, patch: seen[id], quiet: true }); });
-    say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй снимок почётче.' + (lastRaw ? ' Прочитано: «' + lastRaw.replace(/\s+/g, ' ').trim().slice(0, 250) + '»' : ''));
+    say(added > 0 ? (had ? 'Добавлено в конец плана: ' + added + '. Всего ' + plan.length + '. Сверь с экраном.' : 'Найдено остановок: ' + added + '. Сверь с экраном.') : had ? 'Новых остановок нет: эти уже в плане.' : 'Адресов не нашёл. Попробуй снимок почётче.' + (lastRaw ? ' Прочитано: «' + lastRaw.replace(/\s+/g, ' ').trim().slice(0, 250) + '»' : ''));
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
   try { if (worker) await worker.terminate(); } catch (x) {}
   bar.style.display = 'none'; shotsUpd(); draw();
@@ -582,7 +592,7 @@ $('addOne').onclick = function () { edit({ country: 'DE' }); };
 
 /* ---------- правка (только в базе) ---------- */
 function coord(s) { var m = String(s || '').match(/(-?\d{1,2}\.\d{3,})[^\d-]+(-?\d{1,3}\.\d{3,})/); return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? m[1] + ', ' + m[2] : ''; }
-function closeSheet() { $('ov').style.display = 'none'; document.body.style.overflow = baseOpen ? 'hidden' : ''; $('sheet').replaceChildren(); }
+function closeSheet() { $('ov').style.display = 'none'; $('ov').style.alignItems = ''; document.body.style.overflow = baseOpen ? 'hidden' : ''; $('sheet').replaceChildren(); }
 function edit(p) {
   if (!ready) { say('Подожди, база ещё не загрузилась.'); return; }
   var f = {};
@@ -655,11 +665,17 @@ $('imp').onchange = async function (e) {
 
 /* ---------- запуск ---------- */
 var retryBtn = null;
+function waitLogin() {
+  var w = lsGet(K_WAIT, null);
+  if (w && w.mail && Date.now() - w.at < 3600000 && !sessUser() && $('ov').style.display !== 'flex') loginSheet();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) waitLogin(); });
 async function init() {
   if (retryBtn) { retryBtn.remove(); retryBtn = null; }
   cache = lsGet(K_CACHE, { at: '', rows: [] }); ops = lsGet(K_OPS, []); plan = lsGet(K_PLAN, []);
   if (!Array.isArray(ops)) ops = []; if (!Array.isArray(plan)) plan = [];
   rebuild(); draw(); syncUi(); shotsUpd(); authUi();
+  waitLogin();
   if (cache.at) {
     setReady(true); say('База на телефоне: ' + pts.length + ' точек. Обновляю…');
     var ok = await sync();
