@@ -56,6 +56,8 @@
   <div class="card">
     <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">База</b><button class="pbtn sm" id="addOne">+ Точка</button></div>
     <input class="q" id="q" type="search" placeholder="Поиск: фирма, город, индекс">
+    <div class="g3" style="grid-template-columns:repeat(3,1fr);margin-top:8px"><button class="pbtn sm acc" data-k="all" style="width:100%">Все</button><button class="pbtn sm" data-k="l" style="width:100%">Загрузки</button><button class="pbtn sm" data-k="u" style="width:100%">Выгрузки</button></div>
+    <div class="msg" style="display:flex;gap:6px;align-items:center;margin-top:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6l6 6"/></svg> загрузка · <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5a524" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6l6-6"/></svg> выгрузка · обе стрелки: бывает и то и другое</div>
     <div id="base"></div>
     <div class="g3" style="margin-top:12px"><button class="pbtn sm" id="exp" style="width:100%">Скачать копию</button><label class="pbtn sm" style="width:100%;margin:0">Загрузить<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
   </div>

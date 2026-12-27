@@ -2,7 +2,7 @@
 'use strict';
 var KEY = 'points_db_v1';
 var $ = function (id) { return document.getElementById(id); };
-var pts = [], stops = [];
+var pts = [], stops = [], kind = 'all';
 
 function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); pts = Array.isArray(a) ? a : []; } catch (e) { pts = []; } }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(pts)); return true; } catch (e) { say('Не удалось сохранить (память браузера).'); return false; } }
@@ -45,7 +45,7 @@ function findPoint(s) {
 /* ---------- распознавание ---------- */
 function clean(l) { return l.replace(/[|_~«»“”"]+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim(); }
 function parse(text) {
-  var L = text.split('\n').map(clean).filter(Boolean), out = [];
+  var L = text.split('\n').map(clean).filter(Boolean), out = [], prev = -1;
   var reDE = /^(\d{5})\s+(\p{L}[\p{L}\s.\-\/()]{1,})$/u, reNL = /^(\d{4}\s?[A-Z]{2})\s+(\p{L}[\p{L}\s.\-]{1,})$/u, reBE = /^(\d{4})\s+(\p{L}[\p{L}\s.\-]{1,})$/u;
   for (var i = 1; i < L.length; i++) {
     var m = L[i].match(reDE) || L[i].match(reNL) || L[i].match(reBE);
@@ -54,7 +54,10 @@ function parse(text) {
     if (/^(tel|trip|venster|fax)/i.test(street) || !/\p{L}/u.test(street)) continue;
     if (/^(trip|tel|venster)/i.test(name) || reDE.test(name)) name = '';
     var cc = (L[i + 1] || '').match(/^([A-Z]{2})$/);
-    out.push({ name: name, street: street, zip: m[1], city: m[2].trim(), country: cc ? cc[1] : (m[1].length === 5 ? 'DE' : '') });
+    var blk = L.slice(prev + 1, i).join(' ');
+    var act = /roz\S?adun/i.test(blk) || /(^|\s)los\b/i.test(blk) ? 'u' : (/za\S?adun/i.test(blk) || /(^|\s)lad\b/i.test(blk) ? 'l' : '');
+    prev = i;
+    out.push({ name: name, street: street, zip: m[1], city: m[2].trim(), country: cc ? cc[1] : (m[1].length === 5 ? 'DE' : ''), act: act });
   }
   return out;
 }
@@ -102,6 +105,9 @@ $('build').onclick = async function () {
       });
     }
     stops = found;
+    var ch = false;
+    found.forEach(function (s) { var p = findPoint(s); if (p && s.act && !p[s.act]) { p[s.act] = true; ch = true; } });
+    if (ch) store();
     say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй скриншот почётче.');
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
   try { if (worker) await worker.terminate(); } catch (x) {}
@@ -121,6 +127,15 @@ function coRow(label, c) {
   return el('div', { class: 'co' }, [el('span', { class: 'l', text: label }), el('b', { text: c }),
     copyBtn(null, c, 'Копировать координаты')]);
 }
+var ICO_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6l6 6"/></svg>';
+var ICO_U = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5a524" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6l6-6"/></svg>';
+function flagsEl(q) {
+  var l = q.l || q.act === 'l', u = q.u || q.act === 'u';
+  if (!l && !u) return null;
+  var w = el('span', { style: 'display:inline-flex;gap:3px;align-items:center', title: (l ? 'загрузка ' : '') + (u ? 'выгрузка' : '') });
+  w.innerHTML = (l ? ICO_L : '') + (u ? ICO_U : '');
+  return w;
+}
 function addr(p) { return [p.street, [p.zip, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
 var ICO_COPY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
 var ICO_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -138,14 +153,14 @@ function copyBtn(q, raw, label) {
 function card(i, s, p) {
   var isNew = !p, q = p || s;
   var kids = [
-    el('div', { class: 'h' }, [el('span', { class: 'n', text: (i != null ? (i + 1) + '. ' : '') + (q.name || '(без названия)') }), el('span', { class: 'tag ' + (isNew ? 'new' : 'ok'), text: isNew ? 'новая' : 'есть в базе' })]),
+    el('div', { class: 'h' }, [flagsEl(q), el('span', { class: 'n', text: (i != null ? (i + 1) + '. ' : '') + (q.name || '(без названия)') }), el('span', { class: 'tag ' + (isNew ? 'new' : 'ok'), text: isNew ? 'новая' : 'есть в базе' })]),
     el('div', { style: 'display:flex;gap:8px;align-items:center' }, [el('div', { class: 'a', style: 'flex:1;min-width:0', text: addr(q) }), copyBtn(q)])
   ];
   if (p) {
     kids.push(coRow('Заезд', p.gate), coRow('Рампа', p.ramp));
     if (p.notes) kids.push(el('div', { class: 'nt', text: p.notes }));
   }
-  kids.push(el('div', { style: 'display:flex;justify-content:flex-end' }, [el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p || { name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country }, !p); } })]));
+  kids.push(el('div', { style: 'display:flex;justify-content:flex-end' }, [el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p || { name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, l: s.act === 'l', u: s.act === 'u' }, !p); } })]));
   return el('div', { class: 'pt' }, kids);
 }
 function draw() {
@@ -156,17 +171,24 @@ function draw() {
   var b = $('addNew');
   if (nNew) { b.style.display = 'flex'; b.textContent = 'Добавить новые в базу (' + nNew + ')'; } else b.style.display = 'none';
   var qv = flat($('q').value), box = $('base'); box.replaceChildren();
-  var list = pts.filter(function (p) { return flat(p.name + p.city + p.zip + p.street).indexOf(qv) >= 0; }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
+  var list = pts.filter(function (p) { return flat(p.name + p.city + p.zip + p.street).indexOf(qv) >= 0 && (kind === 'all' || p[kind]); }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
   list.forEach(function (p) { box.appendChild(card(null, p, p)); });
   if (!list.length) box.appendChild(el('div', { class: 'msg', text: pts.length ? 'Ничего не найдено.' : 'База пуста. Загрузи скриншот или добавь точку.' }));
 }
 $('addNew').onclick = function () {
   var n = 0;
-  stops.forEach(function (s) { if (!findPoint(s)) { pts.push({ id: newId(), name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '' }); n++; } });
+  stops.forEach(function (s) { if (!findPoint(s)) { pts.push({ id: newId(), name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); n++; } });
   if (store()) say('Добавлено точек: ' + n + '. Координаты и заметки впиши через «Править».');
   draw();
 };
 $('q').oninput = draw;
+[].forEach.call(document.querySelectorAll('[data-k]'), function (b) {
+  b.onclick = function () {
+    kind = b.getAttribute('data-k');
+    [].forEach.call(document.querySelectorAll('[data-k]'), function (x) { x.classList.toggle('acc', x === b); });
+    draw();
+  };
+});
 $('addOne').onclick = function () { edit({ country: 'DE' }, true); };
 
 /* ---------- правка ---------- */
@@ -177,18 +199,25 @@ function edit(p, isNew) {
   function inp(k, label, ph) { var i = el('input', { placeholder: ph || '', autocomplete: 'off' }); i.value = p[k] || ''; f[k] = i; return el('label', {}, [document.createTextNode(label), i]); }
   var notes = el('textarea', { rows: '4', placeholder: 'Нажми микрофон на клавиатуре и наговори' }); notes.value = p.notes || '';
   var err = el('div', { class: 'err', role: 'alert' }), armed = false;
+  var fl = { l: !!p.l, u: !!p.u };
+  function tg(k, ico, text) {
+    var b = el('button', { class: 'pbtn sm', style: 'width:100%' });
+    var paint = function () { b.innerHTML = ico + '<span>' + text + '</span>'; b.classList.toggle('acc', fl[k]); };
+    b.onclick = function () { fl[k] = !fl[k]; paint(); }; paint(); return b;
+  }
+  var kinds = el('div', { class: 'g3' }, [tg('l', ICO_L, 'Загрузка'), tg('u', ICO_U, 'Выгрузка')]);
   var sh = $('sheet'); sh.replaceChildren(
     el('b', { text: p.id ? 'Правка точки' : 'Новая точка' }),
     inp('name', 'Фирма'), inp('street', 'Улица и дом'),
     el('div', { class: 'g2' }, [inp('zip', 'Индекс'), inp('city', 'Город')]),
     inp('gate', 'Координаты заезда', '49.90796, 8.49559'), inp('ramp', 'Координаты рампы', 'если отличается'),
-    el('label', {}, [document.createTextNode('Заметка'), notes]), err,
+    kinds, el('label', {}, [document.createTextNode('Заметка'), notes]), err,
     el('div', { class: 'g3' }, [
       el('button', { class: 'pbtn acc', text: 'Сохранить', onclick: function () {
         var v = function (k) { return f[k].value.trim(); };
         for (var k of ['gate', 'ramp']) if (v(k) && !coord(v(k))) { err.textContent = 'Не понял координаты. Нужно так: 49.90796, 8.49559'; return; }
         if (!v('name') && !v('street')) { err.textContent = 'Впиши название или адрес.'; return; }
-        var rec = { id: p.id || newId(), name: v('name'), street: v('street'), zip: v('zip'), city: v('city'), country: p.country || '', gate: coord(v('gate')), ramp: coord(v('ramp')), notes: notes.value.trim() };
+        var rec = { id: p.id || newId(), name: v('name'), street: v('street'), zip: v('zip'), city: v('city'), country: p.country || '', gate: coord(v('gate')), ramp: coord(v('ramp')), notes: notes.value.trim(), l: fl.l, u: fl.u };
         var ix = pts.findIndex(function (x) { return x.id === rec.id; });
         if (ix >= 0) pts[ix] = rec; else pts.push(rec);
         if (store()) { closeSheet(); say('Сохранено ✓'); draw(); }
@@ -211,7 +240,7 @@ $('imp').onchange = async function (e) {
   var fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
   try {
     var a = JSON.parse(await fl.text()), n = 0;
-    a.forEach(function (p) { if (!p || !(p.name || p.street)) return; var id = /^[\w-]+$/.test(p.id || '') ? p.id : newId(); var ix = pts.findIndex(function (x) { return x.id === id; }); var r = { id: id, name: esc(p.name), street: esc(p.street), zip: esc(p.zip), city: esc(p.city), country: esc(p.country), gate: coord(p.gate), ramp: coord(p.ramp), notes: esc(p.notes) }; if (ix >= 0) pts[ix] = r; else pts.push(r); n++; });
+    a.forEach(function (p) { if (!p || !(p.name || p.street)) return; var id = /^[\w-]+$/.test(p.id || '') ? p.id : newId(); var ix = pts.findIndex(function (x) { return x.id === id; }); var r = { id: id, name: esc(p.name), street: esc(p.street), zip: esc(p.zip), city: esc(p.city), country: esc(p.country), gate: coord(p.gate), ramp: coord(p.ramp), notes: esc(p.notes), l: !!p.l, u: !!p.u }; if (ix >= 0) pts[ix] = r; else pts.push(r); n++; });
     store(); say('Загружено точек: ' + n); draw();
   } catch (x) { say('Этот файл не подошёл.'); }
 };
