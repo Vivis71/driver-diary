@@ -1,11 +1,94 @@
 (function () {
 'use strict';
-var KEY = 'points_db_v1';
+/* ===== Облачная база (Supabase) =====
+   Сюда вставляется ТОЛЬКО publishable key (sb_publishable_…). Секретные ключи и service_role сюда не писать. */
+var SB_URL = 'https://bwgjadqhoesthaonqeys.supabase.co';
+var SB_KEY = 'sb_publishable_dw11ve6xIcdWNhOof4IU3w_cxAyLrov';
+var FIELDS = ['id', 'name', 'street', 'zip', 'city', 'country', 'gate', 'ramp', 'notes', 'l', 'u'];
 var $ = function (id) { return document.getElementById(id); };
-var pts = [], stops = [], kind = 'all';
+var pts = [], stops = [], kind = 'all', ready = false;
 
-function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); pts = Array.isArray(a) ? a : []; } catch (e) { pts = []; } }
-function store() { try { localStorage.setItem(KEY, JSON.stringify(pts)); return true; } catch (e) { say('Не удалось сохранить (память браузера).'); return false; } }
+async function sb(method, path, body, prefer) {
+  var h = { apikey: SB_KEY };
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  if (prefer) h.Prefer = prefer;
+  var r;
+  try { r = await fetch(SB_URL + '/rest/v1/' + path, { method: method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined }); }
+  catch (e) { throw new Error('Нет связи с облачной базой. Проверь интернет.'); }
+  var txt = await r.text(), data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+  if (!r.ok) {
+    var m = data && (data.message || data.hint || data.error_description) || '';
+    throw new Error((r.status === 401 || r.status === 403 ? 'Нет прав на это действие в облачной базе' : 'Облачная база вернула ошибку ' + r.status) + (m ? ' (' + m + ')' : '') + '.');
+  }
+  return data;
+}
+function fromRow(r) {
+  var o = {}; FIELDS.forEach(function (k) { o[k] = (k === 'l' || k === 'u') ? !!r[k] : (r[k] == null ? '' : String(r[k])); });
+  return o;
+}
+function toRow(p) {
+  var o = {}; FIELDS.forEach(function (k) { o[k] = (k === 'l' || k === 'u') ? !!p[k] : String(p[k] == null ? '' : p[k]); });
+  return o;
+}
+function putLocal(rec) { var ix = pts.findIndex(function (x) { return x.id === rec.id; }); if (ix >= 0) pts[ix] = rec; else pts.push(rec); }
+async function cloudLoad() {
+  var all = [], off = 0, step = 1000, rows;
+  do {
+    rows = await sb('GET', 'points?select=*&order=name.asc&limit=' + step + '&offset=' + off);
+    if (!Array.isArray(rows)) throw new Error('Облачная база вернула неожиданный ответ.');
+    all = all.concat(rows.map(fromRow)); off += step;
+  } while (rows.length === step);
+  return all;
+}
+async function cloudInsert(list) {
+  var out = [];
+  for (var i = 0; i < list.length; i += 100) {
+    var rows = await sb('POST', 'points', list.slice(i, i + 100).map(toRow), 'return=representation');
+    if (!Array.isArray(rows) || rows.length !== list.slice(i, i + 100).length) throw new Error('Сервер подтвердил не все записи.');
+    out = out.concat(rows.map(fromRow));
+  }
+  return out;
+}
+async function cloudUpdate(rec) {
+  var body = toRow(rec); delete body.id; body.updated_at = new Date().toISOString();
+  var rows = await sb('PATCH', 'points?id=eq.' + encodeURIComponent(rec.id), body, 'return=representation');
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Запись не изменена: её нет в базе или нет прав на изменение.');
+  return fromRow(rows[0]);
+}
+async function cloudDelete(id) {
+  var rows = await sb('DELETE', 'points?id=eq.' + encodeURIComponent(id), undefined, 'return=representation');
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Не удалено: сервер не разрешает удаление (или записи уже нет).');
+}
+async function cloudUpsert(list) {
+  var out = [];
+  for (var i = 0; i < list.length; i += 100) {
+    var part = list.slice(i, i + 100);
+    var rows = await sb('POST', 'points?on_conflict=id', part.map(toRow), 'resolution=merge-duplicates,return=representation');
+    if (!Array.isArray(rows) || rows.length !== part.length) throw new Error('Сервер подтвердил не все записи.');
+    out = out.concat(rows.map(fromRow));
+  }
+  return out;
+}
+function setReady(on) {
+  ready = on;
+  ['shot', 'build', 'addOne', 'imp', 'q'].forEach(function (id) { if ($(id)) $(id).disabled = !on; });
+  var lab = document.querySelector('label[for="shot"]'); if (lab) { lab.style.opacity = on ? '' : '.45'; lab.style.pointerEvents = on ? '' : 'none'; }
+}
+var retryBtn = null;
+async function init() {
+  setReady(false);
+  if (retryBtn) { retryBtn.remove(); retryBtn = null; }
+  say('Загружаю базу из облака…');
+  try {
+    pts = await cloudLoad();
+    setReady(true); say('База загружена: ' + pts.length + ' точек. Выбери скриншоты рейсового плана.'); draw(); qUpd();
+  } catch (e) {
+    say(e.message + ' Пока база не загрузилась, распознавание и поиск недоступны.');
+    retryBtn = el('button', { class: 'pbtn sm', text: 'Повторить', style: 'margin-top:8px', onclick: init });
+    $('msg').after(retryBtn);
+  }
+}
 function say(t) { $('msg').textContent = t; }
 function esc(s) { return String(s == null ? '' : s); }
 function el(t, a, kids) {
@@ -94,7 +177,7 @@ $('shot').onchange = function (e) {
 $('clear').onclick = function () { queue = []; stops = []; say('Выбери один или несколько скриншотов рейсового плана.'); qUpd(); draw(); };
 $('build').onclick = async function () {
   var files = queue.slice();
-  if (!files.length) return;
+  if (!files.length || !ready) return;
   if (!window.Tesseract) { say('Распознавание не загрузилось. Нужен интернет при первом запуске.'); return; }
   var bar = $('bar'), bi = $('barI'); bar.style.display = 'block'; bi.style.width = '0';
   var found = [], worker = null;
@@ -113,10 +196,15 @@ $('build').onclick = async function () {
       });
     }
     stops = found;
-    var ch = false;
-    found.forEach(function (s) { var m = findPoint(s); if (m && m.sure && s.act && !m.p[s.act]) { m.p[s.act] = true; ch = true; } });
-    if (ch) store();
-    say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй скриншот почётче.');
+    var chg = [];
+    found.forEach(function (s) { var m = findPoint(s); if (m && m.sure && s.act && !m.p[s.act] && chg.indexOf(m.p) < 0) chg.push(m.p); });
+    var failed = '';
+    for (var ci = 0; ci < chg.length; ci++) {
+      var cp = chg[ci], upd = Object.assign({}, cp);
+      found.forEach(function (s) { var m = findPoint(s); if (m && m.p === cp && m.sure && s.act) upd[s.act] = true; });
+      try { putLocal(await cloudUpdate(upd)); } catch (e) { failed = e.message; }
+    }
+    say((found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй скриншот почётче.') + (failed ? ' Значки загрузки/выгрузки в облако не записались: ' + failed : ''));
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
   try { if (worker) await worker.terminate(); } catch (x) {}
   bar.style.display = 'none';
@@ -187,11 +275,16 @@ function draw() {
   list.forEach(function (p) { box.appendChild(card(null, p, p)); });
   if (!list.length) box.appendChild(el('div', { class: 'msg', text: pts.length ? 'Ничего не найдено.' : 'База пуста. Загрузи скриншот или добавь точку.' }));
 }
-$('addNew').onclick = function () {
-  var n = 0;
-  stops.forEach(function (s) { if (!findPoint(s)) { pts.push({ id: newId(), name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); n++; } });
-  if (store()) say('Добавлено точек: ' + n + '. Координаты и заметки впиши через «Править».');
-  draw();
+$('addNew').onclick = async function () {
+  var list = [];
+  stops.forEach(function (s) { if (!findPoint(s)) list.push({ id: newId(), name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); });
+  if (!list.length) return;
+  var b = $('addNew'); b.disabled = true; say('Сохраняю в облако…');
+  try {
+    (await cloudInsert(list)).forEach(putLocal);
+    say('Добавлено точек: ' + list.length + '. Координаты и заметки впиши через «Править».');
+  } catch (e) { say('Не сохранилось: ' + e.message + ' Новые точки в базу не добавлены.'); }
+  b.disabled = false; draw();
 };
 $('q').oninput = draw;
 [].forEach.call(document.querySelectorAll('[data-k]'), function (b) {
@@ -207,6 +300,7 @@ $('addOne').onclick = function () { edit({ country: 'DE' }, true); };
 function coord(s) { var m = String(s || '').match(/(-?\d{1,2}\.\d{3,})[^\d-]+(-?\d{1,3}\.\d{3,})/); return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? m[1] + ', ' + m[2] : ''; }
 function closeSheet() { $('ov').style.display = 'none'; document.body.style.overflow = ''; $('sheet').replaceChildren(); }
 function edit(p, isNew) {
+  if (!ready) { say('Подожди, база ещё не загрузилась.'); return; }
   var f = {};
   function inp(k, label, ph) { var i = el('input', { placeholder: ph || '', autocomplete: 'off' }); i.value = p[k] || ''; f[k] = i; return el('label', {}, [document.createTextNode(label), i]); }
   var notes = el('textarea', { rows: '4', placeholder: 'Нажми микрофон на клавиатуре и наговори' }); notes.value = p.notes || '';
@@ -225,19 +319,24 @@ function edit(p, isNew) {
     inp('gate', 'Координаты заезда', '49.90796, 8.49559'), inp('ramp', 'Координаты рампы', 'если отличается'),
     kinds, el('label', {}, [document.createTextNode('Заметка'), notes]), err,
     el('div', { class: 'g3' }, [
-      el('button', { class: 'pbtn acc', text: 'Сохранить', onclick: function () {
-        var v = function (k) { return f[k].value.trim(); };
+      el('button', { class: 'pbtn acc', text: 'Сохранить', onclick: async function (e) {
+        var btn = e.currentTarget, v = function (k) { return f[k].value.trim(); };
         for (var k of ['gate', 'ramp']) if (v(k) && !coord(v(k))) { err.textContent = 'Не понял координаты. Нужно так: 49.90796, 8.49559'; return; }
         if (!v('name') && !v('street')) { err.textContent = 'Впиши название или адрес.'; return; }
         var rec = { id: p.id || newId(), name: v('name'), street: v('street'), zip: v('zip'), city: v('city'), country: p.country || '', gate: coord(v('gate')), ramp: coord(v('ramp')), notes: notes.value.trim(), l: fl.l, u: fl.u };
-        var ix = pts.findIndex(function (x) { return x.id === rec.id; });
-        if (ix >= 0) pts[ix] = rec; else pts.push(rec);
-        if (store()) { closeSheet(); say('Сохранено ✓'); draw(); }
+        err.textContent = ''; btn.disabled = true; btn.textContent = 'Сохраняю…';
+        try {
+          var saved = p.id ? await cloudUpdate(rec) : (await cloudInsert([rec]))[0];
+          putLocal(saved); closeSheet(); say('Сохранено в облаке ✓'); draw();
+        } catch (x) { err.textContent = 'Не сохранилось: ' + x.message; btn.disabled = false; btn.textContent = 'Сохранить'; }
       } }),
       el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]),
-    p.id ? el('button', { class: 'pbtn red', text: 'Удалить точку', onclick: function (e) {
-      if (!armed) { armed = true; e.target.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
-      pts = pts.filter(function (x) { return x.id !== p.id; }); store(); closeSheet(); draw();
+    p.id ? el('button', { class: 'pbtn red', text: 'Удалить точку', onclick: async function (e) {
+      var btn = e.currentTarget;
+      if (!armed) { armed = true; btn.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
+      btn.disabled = true; err.textContent = '';
+      try { await cloudDelete(p.id); pts = pts.filter(function (x) { return x.id !== p.id; }); closeSheet(); say('Точка удалена.'); draw(); }
+      catch (x) { err.textContent = 'Не удалилось: ' + x.message; btn.disabled = false; armed = false; btn.textContent = 'Удалить точку'; }
     } }) : null);
   $('ov').style.display = 'flex'; document.body.style.overflow = 'hidden';
 }
@@ -249,13 +348,22 @@ $('exp').onclick = function () {
   document.body.appendChild(a); a.click(); a.remove(); say('Файл скачан.');
 };
 $('imp').onchange = async function (e) {
-  var fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
+  var fl = e.target.files[0]; e.target.value = ''; if (!fl || !ready) return;
   try {
-    var a = JSON.parse(await fl.text()), n = 0;
-    a.forEach(function (p) { if (!p || !(p.name || p.street)) return; var id = /^[\w-]+$/.test(p.id || '') ? p.id : newId(); var ix = pts.findIndex(function (x) { return x.id === id; }); var r = { id: id, name: esc(p.name), street: esc(p.street), zip: esc(p.zip), city: esc(p.city), country: esc(p.country), gate: coord(p.gate), ramp: coord(p.ramp), notes: esc(p.notes), l: !!p.l, u: !!p.u }; if (ix >= 0) pts[ix] = r; else pts.push(r); n++; });
-    store(); say('Загружено точек: ' + n); draw();
-  } catch (x) { say('Этот файл не подошёл.'); }
+    var a = JSON.parse(await fl.text()), list = [], seen = {};
+    if (!Array.isArray(a)) throw new Error('bad');
+    a.forEach(function (p) {
+      if (!p || !(p.name || p.street)) return;
+      var id = /^[\w-]+$/.test(p.id || '') ? p.id : newId();
+      if (seen[id]) return; seen[id] = 1;
+      list.push({ id: id, name: esc(p.name), street: esc(p.street), zip: esc(p.zip), city: esc(p.city), country: esc(p.country), gate: coord(p.gate), ramp: coord(p.ramp), notes: esc(p.notes), l: !!p.l, u: !!p.u });
+    });
+    if (!list.length) { say('В файле нет точек.'); return; }
+    say('Загружаю в облако: ' + list.length + '…');
+    (await cloudUpsert(list)).forEach(putLocal);
+    say('Загружено в облако точек: ' + list.length); draw();
+  } catch (x) { say(x && x.message && x.message !== 'bad' ? 'Не сохранилось: ' + x.message : 'Этот файл не подошёл.'); }
 };
 
-load(); draw(); qUpd();
+draw(); qUpd(); init();
 })();
