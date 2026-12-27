@@ -32,12 +32,20 @@ function lev(a, b) {
 }
 function sim(a, b) { if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); }
 function findPoint(s) {
+  if (s.forceNew) return null;
   var best = null, bs = 0;
   pts.forEach(function (p) {
     var z = flat(p.zip) && flat(p.zip) === flat(s.zip);
+    var zOk = z || (flat(p.zip) && flat(s.zip) && lev(flat(p.zip), flat(s.zip)) <= 1);
     var ss = sim(streetKey(p.street), streetKey(s.street)), ns = sim(firm(p.name), firm(s.name));
-    var ok = (z && (ss >= .7 || ns >= .7)) || (ss >= .85 && ns >= .7);
-    if (ok) { var sc = ss + ns + (z ? 1 : 0); if (sc > bs) { bs = sc; best = p; } }
+    var h1 = houseNo(p.street), h2 = houseNo(s.street);
+    var ok = zOk && ss >= .8 && ns >= .8 && (!h1 || !h2 || h1 === h2);
+    if (ok) {
+      var sc = ss + ns + (z ? 1 : 0);
+      if (sc > bs) {
+        bs = sc; best = { p: p, sure: z && ss >= .9 && ns >= .85 && (!h1 || !h2 || h1 === h2) };
+      }
+    }
   });
   return best;
 }
@@ -106,7 +114,7 @@ $('build').onclick = async function () {
     }
     stops = found;
     var ch = false;
-    found.forEach(function (s) { var p = findPoint(s); if (p && s.act && !p[s.act]) { p[s.act] = true; ch = true; } });
+    found.forEach(function (s) { var m = findPoint(s); if (m && m.sure && s.act && !m.p[s.act]) { m.p[s.act] = true; ch = true; } });
     if (ch) store();
     say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй скриншот почётче.');
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
@@ -150,12 +158,16 @@ function copyBtn(q, raw, label) {
   };
   return b;
 }
-function card(i, s, p) {
-  var isNew = !p, q = p || s;
+function card(i, s, p, sure) {
+  var isNew = !p, q = p || s, fuzzy = !!p && sure === false;
   var kids = [
-    el('div', { class: 'h' }, [flagsEl(q), el('span', { class: 'n', text: (i != null ? (i + 1) + '. ' : '') + (q.name || '(без названия)') }), el('span', { class: 'tag ' + (isNew ? 'new' : 'ok'), text: isNew ? 'новая' : 'есть в базе' })]),
+    el('div', { class: 'h' }, [flagsEl(q), el('span', { class: 'n', text: (i != null ? (i + 1) + '. ' : '') + (q.name || '(без названия)') }), el('span', { class: 'tag ' + (isNew || fuzzy ? 'new' : 'ok'), text: isNew ? 'новая' : fuzzy ? 'похоже, проверь' : 'есть в базе' })]),
     el('div', { style: 'display:flex;gap:8px;align-items:center' }, [el('div', { class: 'a', style: 'flex:1;min-width:0', text: addr(q) }), copyBtn(q)])
   ];
+  if (fuzzy) {
+    kids.push(el('div', { class: 'a', style: 'color:#f5a524', text: 'На скриншоте: ' + [s.name, addr(s)].filter(Boolean).join(', ') }),
+      el('div', { style: 'display:flex;justify-content:flex-end' }, [el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; draw(); } })]));
+  }
   if (p) {
     kids.push(coRow('Заезд', p.gate), coRow('Рампа', p.ramp));
     if (p.notes) kids.push(el('div', { class: 'nt', text: p.notes }));
@@ -167,7 +179,7 @@ function draw() {
   $('cnt').textContent = 'в базе: ' + pts.length;
   var res = $('res'); res.replaceChildren();
   var nNew = 0;
-  stops.forEach(function (s, i) { var p = findPoint(s); if (!p) nNew++; res.appendChild(card(i, s, p)); });
+  stops.forEach(function (s, i) { var m = findPoint(s); if (!m) nNew++; res.appendChild(card(i, s, m && m.p, m && m.sure)); });
   var b = $('addNew');
   if (nNew) { b.style.display = 'flex'; b.textContent = 'Добавить новые в базу (' + nNew + ')'; } else b.style.display = 'none';
   var qv = flat($('q').value), box = $('base'); box.replaceChildren();
