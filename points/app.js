@@ -78,21 +78,54 @@ function requireEdit(fn) {
 }
 function loginSheet() {
   var inp = el('input', { type: 'email', placeholder: 'Почта', autocomplete: 'email', inputmode: 'email' }); inp.value = lsGet(K_MAIL, '') || '';
+  var link = el('input', { type: 'text', placeholder: 'Вставь сюда ссылку из письма', autocomplete: 'off' });
+  var linkLbl = el('label', { style: 'display:none' }, [document.createTextNode('Ссылка из письма'), link]);
   var err = el('div', { class: 'err', role: 'alert' }), info = el('div', { class: 'msg' });
-  var send = el('button', { class: 'pbtn acc', text: 'Отправить ссылку', onclick: async function () {
+  function setSession(d) {
+    session = { access: d.access_token, refresh: d.refresh_token || '', exp: nowS() + (+d.expires_in || 3600) };
+    lsSet(K_AUTH, session);
+  }
+  var ok = el('button', { class: 'pbtn acc', text: 'Войти', style: 'display:none', onclick: async function () {
+    var txt = link.value.trim(), mail = inp.value.trim().toLowerCase();
+    if (!txt) { err.textContent = 'Вставь ссылку из письма.'; return; }
+    err.textContent = ''; ok.disabled = true; ok.textContent = 'Проверяю…';
+    try {
+      var d = null;
+      var at = txt.match(/access_token=([^&\s]+)/);
+      var tk = txt.match(/[?&](?:token_hash|token)=([^&\s#]+)/);
+      var ty = txt.match(/[?&]type=([a-z_]+)/);
+      if (at) {
+        var rt = txt.match(/refresh_token=([^&\s]+)/), ex = txt.match(/expires_in=(\d+)/);
+        d = { access_token: decodeURIComponent(at[1]), refresh_token: rt ? decodeURIComponent(rt[1]) : '', expires_in: ex ? +ex[1] : 3600 };
+      } else {
+        var body;
+        if (tk) body = { type: ty ? ty[1] : 'magiclink', token_hash: decodeURIComponent(tk[1]) };
+        else if (/^\d{6,10}$/.test(txt.replace(/\s/g, ''))) body = { type: 'email', email: mail, token: txt.replace(/\s/g, '') };
+        else throw new Error('Это не похоже на ссылку из письма. Скопируй ссылку целиком.');
+        var r = await fetch(SB_URL + '/auth/v1/verify', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        d = await r.json().catch(function () { return {}; });
+        if (!r.ok || !d.access_token) throw new Error(r.status === 429 ? 'Слишком часто. Подожди минуту.' : 'Ссылка не подошла: она устарела или уже использована. Запроси новое письмо и не открывай ссылку, а только копируй.');
+      }
+      setSession(d);
+      closeSheet(); await loadMe(); draw(); say('Вход выполнен.'); sync();
+    } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Нет связи.' : e.message; ok.textContent = 'Войти'; }
+    ok.disabled = false;
+  } });
+  var send = el('button', { class: 'pbtn acc', text: 'Отправить письмо', onclick: async function () {
     var mail = inp.value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { err.textContent = 'Впиши почту целиком.'; return; }
     err.textContent = ''; send.disabled = true; send.textContent = 'Отправляю…'; lsSet(K_MAIL, mail);
     try {
-      var r = await fetch(SB_URL + '/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, create_user: false }) });
+      var r = await fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, create_user: false }) });
       var d = await r.json().catch(function () { return {}; });
       if (!r.ok) throw new Error(r.status === 429 ? 'Слишком часто. Подожди минуту и попробуй снова.' : (d.msg || d.message || d.error_description || 'Ошибка ' + r.status) + (r.status === 422 || r.status === 400 ? ' (возможно, эта почта не приглашена)' : ''));
-      info.textContent = 'Ссылка отправлена на ' + mail + '. Открой письмо на этом телефоне и нажми ссылку.'; send.textContent = 'Отправить ещё раз';
-    } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Нет связи.' : e.message; send.textContent = 'Отправить ссылку'; }
+      info.textContent = 'Письмо отправлено на ' + mail + '. Ссылку НЕ открывай: нажми на неё и держи, выбери «Копировать адрес ссылки» и вставь ниже.';
+      linkLbl.style.display = ''; ok.style.display = ''; send.textContent = 'Отправить письмо ещё раз'; link.focus();
+    } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Нет связи.' : e.message; send.textContent = 'Отправить письмо'; }
     send.disabled = false;
   } });
-  $('sheet').replaceChildren(el('b', { text: 'Вход для редакторов' }), el('div', { class: 'mut', style: 'font-size:12px', text: 'Пришлём ссылку на почту. Править точки могут только те, кому владелец выдал права.' }),
-    el('label', {}, [document.createTextNode('Почта'), inp]), err, info, el('div', { class: 'g3' }, [send, el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]));
+  $('sheet').replaceChildren(el('b', { text: 'Вход для редакторов' }), el('div', { class: 'mut', style: 'font-size:12px', text: 'Пришлём письмо со ссылкой. Править точки могут только те, кому владелец выдал права.' }),
+    el('label', {}, [document.createTextNode('Почта'), inp]), linkLbl, err, info, el('div', { class: 'g3' }, [send, ok, el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]));
   $('ov').style.display = 'flex'; document.body.style.overflow = 'hidden';
 }
 async function logout() {
@@ -291,31 +324,46 @@ function findPoint(s) {
 
 /* ---------- распознавание ---------- */
 function clean(l) { return l.replace(/[|_~«»“”"]+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim(); }
+var reDT = /(\d{1,2})\s*[\/|\\]\s*(\d{1,2})\s+(\d{1,2})\s*[:.]\s*(\d{2})(?!\d)/;
+function fixZip(l) {
+  var m = l.match(/^([0-9OoIlS]{5})(\s+\p{L}.*)$/u);
+  if (!m || (m[1].match(/\d/g) || []).length < 3) return l;
+  return m[1].replace(/[Oo]/g, '0').replace(/[Il]/g, '1').replace(/S/g, '5') + m[2];
+}
 function parse(text) {
   var L = text.split('\n').map(clean).filter(Boolean), out = [], prev = -1;
   var reDE = /^(\d{5})\s+(\p{L}[\p{L}\s.\-\/()]{1,})$/u, reNL = /^(\d{4}\s?[A-Z]{2})\s+(\p{L}[\p{L}\s.\-]{1,})$/u, reBE = /^(\d{4})\s+(\p{L}[\p{L}\s.\-]{1,})$/u;
   for (var i = 1; i < L.length; i++) {
-    var m = L[i].match(reDE) || L[i].match(reNL) || L[i].match(reBE);
+    var zl = L[i].match(reDE) || L[i].match(reNL) || L[i].match(reBE) ? L[i] : fixZip(L[i]);
+    var m = zl.match(reDE) || zl.match(reNL) || zl.match(reBE);
     if (!m) continue;
     var street = L[i - 1], name = i >= 2 ? L[i - 2] : '';
     if (/^(tel|trip|venster|fax)/i.test(street) || !/\p{L}/u.test(street)) continue;
     if (/^(trip|tel|venster)/i.test(name) || reDE.test(name)) name = '';
-    var cc = (L[i + 1] || '').match(/^([A-Z]{2})$/);
-    var blk = L.slice(prev + 1, i).join(' ');
-    var act = /roz\S?adun/i.test(blk) || /(^|\s)los\b/i.test(blk) ? 'u' : (/za\S?adun/i.test(blk) || /(^|\s)lad\b/i.test(blk) ? 'l' : '');
+    var city = m[2].trim(), cc = (L[i + 1] || '').match(/^([A-Z]{2})$/), ccode = cc ? cc[1] : '';
+    var cm = city.match(/^(.*\S)\s+(DE|NL|BE|LU|AT|PL|FR|IT|DK|CH|CZ)$/);
+    if (cm) { city = cm[1]; ccode = cm[2]; }
+    var BL = L.slice(prev + 1, i), k = -1, j;
+    for (j = 0; j < BL.length; j++) if (/roz\S?adun|za\S?adun/i.test(BL[j])) k = j;
+    var act = '';
+    if (k >= 0) act = /roz\S?adun/i.test(BL[k]) ? 'u' : 'l';
+    else for (j = 0; j < BL.length; j++) { if (/(^|\s)los\b/i.test(BL[j])) act = 'u'; else if (/(^|\s)lad\b/i.test(BL[j])) act = 'l'; }
+    var dt = '', d;
+    for (j = Math.max(k, 0); j < BL.length && !dt; j++) { d = BL[j].match(reDT); if (d) dt = dd2(d[1]) + '.' + dd2(d[2]) + ' ' + dd2(d[3]) + ':' + d[4]; }
     prev = i;
-    out.push({ name: name, street: street, zip: m[1], city: m[2].trim(), country: cc ? cc[1] : (m[1].length === 5 ? 'DE' : ''), act: act });
+    out.push({ name: name, street: street, zip: m[1], city: city, country: ccode || (m[1].length === 5 ? 'DE' : ''), act: act, dt: dt });
   }
   return out;
 }
-async function prep(file) {
-  var b = await createImageBitmap(file), k = b.width < 1400 ? 1400 / b.width : (b.width > 2200 ? 2200 / b.width : 1);
+function dd2(n) { return (+n < 10 ? '0' : '') + (+n); }
+async function prep(file, soft) {
+  var b = await createImageBitmap(file), k = soft ? 2000 / b.width : (b.width < 1400 ? 1400 / b.width : (b.width > 2200 ? 2200 / b.width : 1));
   var c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
   var x = c.getContext('2d'); x.drawImage(b, 0, 0, c.width, c.height);
   var d = x.getImageData(0, 0, c.width, c.height), p = d.data, n = p.length / 4, sum = 0, i;
   for (i = 0; i < p.length; i += 4) { var g = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); p[i] = p[i + 1] = p[i + 2] = g; sum += g; }
   var inv = sum / n < 128;
-  for (i = 0; i < p.length; i += 4) { var v = inv ? 255 - p[i] : p[i]; v = v < 90 ? 0 : v > 170 ? 255 : (v - 90) * 255 / 80; p[i] = p[i + 1] = p[i + 2] = v; }
+  for (i = 0; i < p.length; i += 4) { var v = inv ? 255 - p[i] : p[i]; v = soft ? Math.max(0, Math.min(255, (v - 40) * 255 / 170)) : (v < 90 ? 0 : v > 170 ? 255 : (v - 90) * 255 / 80); p[i] = p[i + 1] = p[i + 2] = v; }
   x.putImageData(d, 0, 0);
   return c;
 }
@@ -402,12 +450,6 @@ function detail(q) {
 function savePlan() { lsSet(K_PLAN, plan); }
 function curIdx() { for (var i = 0; i < plan.length; i++) if (!plan[i].done) return i; return -1; }
 function matchOf(s) { return findPoint(s); }
-function addToBase(list) {
-  list.forEach(function (s) {
-    var id = newId();
-    enqueue({ type: 'ins', id: id, rec: { id: id, name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' } });
-  });
-}
 function planRow(i, s, cur) {
   var m = matchOf(s), p = m && m.p, sure = m && m.sure, q = p || s;
   var isOpen = openMap[i] !== undefined ? openMap[i] : (i === cur);
@@ -417,7 +459,7 @@ function planRow(i, s, cur) {
   st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
   var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
   var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; draw(); } }, [
-    num, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country),
+    num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country),
     el('span', { class: 'nm' }, [el('span', { text: q.name || '(без названия)' }), el('span', { class: 'ct', text: q.city ? ' ' + q.city : '' })]),
     st, ch]);
   w.appendChild(head);
@@ -427,8 +469,8 @@ function planRow(i, s, cur) {
       body.appendChild(el('div', { class: 'warn', text: 'На скриншоте: ' + [s.name, addr(s)].filter(Boolean).join(', ') }));
       body.appendChild(el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; savePlan(); draw(); } }));
     }
-    if (!p) body.appendChild(el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: async function (e) {
-      e.currentTarget.disabled = true; addToBase([s]); draw(); await sync(); savedMsg(ops.length ? 'queued' : 'cloud'); } }));
+    if (!p) body.appendChild(el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
+      edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } }));
     body.appendChild(el('button', { class: 'pbtn ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } }));
     w.appendChild(body);
   }
@@ -466,7 +508,7 @@ $('build').onclick = async function () {
   if (!window.Tesseract) { say('Распознавание не загрузилось. Нужен интернет при первом запуске.'); return; }
   if (plan.length && !window.confirm('Заменить текущий план новым?')) return;
   var bar = $('bar'), bi = $('barI'); bar.style.display = 'block'; bi.style.width = '0';
-  var found = [], worker = null;
+  var found = [], worker = null, lastRaw = '';
   try {
     say('Готовлю распознавание…');
     var cur = 0;
@@ -475,10 +517,13 @@ $('build').onclick = async function () {
     } });
     for (var i = 0; i < files.length; i++) {
       cur = i; say('Читаю снимок ' + (i + 1) + ' из ' + files.length + '…');
-      var r = await worker.recognize(await prep(files[i]));
-      parse(r.data.text).forEach(function (s) {
-        var key = flat(s.zip + s.street);
-        if (!found.some(function (f) { return flat(f.zip + f.street) === key || (f.zip === s.zip && sim(streetKey(f.street), streetKey(s.street)) > .85 && houseNo(f.street) === houseNo(s.street)); })) found.push(s);
+      var r = await worker.recognize(await prep(files[i])), got = parse(r.data.text);
+      lastRaw = r.data.text;
+      if (!got.length) { r = await worker.recognize(await prep(files[i], true)); got = parse(r.data.text); if (r.data.text.length > lastRaw.length) lastRaw = r.data.text; }
+      got.forEach(function (s) {
+        var key = flat(s.zip + s.street), dup = null;
+        found.forEach(function (f) { if (!dup && (flat(f.zip + f.street) === key || (f.zip === s.zip && sim(streetKey(f.street), streetKey(s.street)) > .85 && houseNo(f.street) === houseNo(s.street)))) dup = f; });
+        if (dup) { if (!dup.dt && s.dt) dup.dt = s.dt; if (!dup.act && s.act) dup.act = s.act; } else found.push(s);
       });
     }
     plan = found.map(function (s) { s.done = false; return s; }); openMap = {}; savePlan(); shots = [];
@@ -489,7 +534,7 @@ $('build').onclick = async function () {
       if (m && m.sure && s.act && !m.p[s.act]) { var pr = seen[m.p.id] || (seen[m.p.id] = {}); pr[s.act] = true; }
     });
     Object.keys(seen).forEach(function (id) { enqueue({ type: 'upd', id: id, patch: seen[id], quiet: true }); });
-    say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй снимок почётче.');
+    say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй снимок почётче.' + (lastRaw ? ' Прочитано: «' + lastRaw.replace(/\s+/g, ' ').trim().slice(0, 250) + '»' : ''));
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
   try { if (worker) await worker.terminate(); } catch (x) {}
   bar.style.display = 'none'; shotsUpd(); draw();
