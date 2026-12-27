@@ -444,9 +444,9 @@ function dateLine(q) {
   var c = Date.parse(q.ca), u = Date.parse(q.ua || q.ca), ch = u - c > 60000, d = new Date(ch ? u : c), p = function (n) { return (n < 10 ? '0' : '') + n; };
   return el('div', { class: 'dt', text: (ch ? 'Изменена ' : 'Добавлена ') + p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() });
 }
-function detail(q) {
+function detail(q, noAddr) {
   var k = [
-    el('div', { class: 'ad' }, [el('span', { class: 'a', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]),
+    noAddr ? null : el('div', { class: 'ad' }, [el('span', { class: 'a', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]),
     coRow('Заезд', q.gate), coRow('Рампа', q.ramp)
   ];
   if (q.notes) k.push(el('div', { class: 'nt', text: q.notes }));
@@ -469,17 +469,18 @@ function planRow(i, s, cur) {
   var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; draw(); } }, [
     el('div', { class: 'ph1' }, [num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country), el('span', { class: 'sp' }), st, ch]),
     el('div', { class: 'nm', text: q.name || '(без названия)' }),
-    addr(q) ? el('div', { class: 'sb', text: addr(q) }) : null]);
+    addr(q) ? el('div', { class: 'sbw' }, [el('div', { class: 'sb', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]) : null]);
   w.appendChild(head);
   if (isOpen) {
-    var body = el('div', { class: 'pb' }, detail(q));
+    var body = el('div', { class: 'pb' }, detail(q, true));
+    var left = null;
     if (p && !sure) {
       body.appendChild(el('div', { class: 'warn', text: 'На скриншоте: ' + [s.name, addr(s)].filter(Boolean).join(', ') }));
-      body.appendChild(el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; savePlan(); draw(); } }));
+      left = el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; savePlan(); draw(); } });
     }
-    if (!p) body.appendChild(el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
-      edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } }));
-    body.appendChild(el('button', { class: 'pbtn ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } }));
+    if (!p) left = el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
+      edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } });
+    body.appendChild(el('div', { class: 'pact' }, [left, el('span', { class: 'sp' }), el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } })]));
     w.appendChild(body);
   }
   return w;
