@@ -1,12 +1,16 @@
 (function () {
 'use strict';
-/* ===== Облачная база (Supabase) =====
-   Сюда вставляется ТОЛЬКО publishable key (sb_publishable_…). Секретные ключи и service_role сюда не писать. */
+/* ===== Облачная база (Supabase). Здесь только publishable key. Секретные ключи сюда не писать. ===== */
 var SB_URL = 'https://bwgjadqhoesthaonqeys.supabase.co';
 var SB_KEY = 'sb_publishable_dw11ve6xIcdWNhOof4IU3w_cxAyLrov';
 var FIELDS = ['id', 'name', 'street', 'zip', 'city', 'country', 'gate', 'ramp', 'notes', 'l', 'u'];
+var K_CACHE = 'points_cache_v2', K_OPS = 'points_queue_v1', K_PLAN = 'points_plan_v1';
 var $ = function (id) { return document.getElementById(id); };
-var pts = [], stops = [], kind = 'all', ready = false;
+function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+var cache = { at: '', rows: [] }, ops = [], pts = [], pending = {}, plan = [], ready = false, syncing = false, lastErr = '';
+var openMap = {}, openBase = {}, baseOpen = false, baseLim = 60, shots = [];
 
 async function sb(method, path, body, prefer) {
   var h = { apikey: SB_KEY };
@@ -14,7 +18,7 @@ async function sb(method, path, body, prefer) {
   if (prefer) h.Prefer = prefer;
   var r;
   try { r = await fetch(SB_URL + '/rest/v1/' + path, { method: method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined }); }
-  catch (e) { throw new Error('Нет связи с облачной базой. Проверь интернет.'); }
+  catch (e) { throw new Error('Нет связи с облачной базой.'); }
   var txt = await r.text(), data = null;
   try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
   if (!r.ok) {
@@ -23,15 +27,8 @@ async function sb(method, path, body, prefer) {
   }
   return data;
 }
-function fromRow(r) {
-  var o = {}; FIELDS.forEach(function (k) { o[k] = (k === 'l' || k === 'u') ? !!r[k] : (r[k] == null ? '' : String(r[k])); });
-  return o;
-}
-function toRow(p) {
-  var o = {}; FIELDS.forEach(function (k) { o[k] = (k === 'l' || k === 'u') ? !!p[k] : String(p[k] == null ? '' : p[k]); });
-  return o;
-}
-function putLocal(rec) { var ix = pts.findIndex(function (x) { return x.id === rec.id; }); if (ix >= 0) pts[ix] = rec; else pts.push(rec); }
+function fromRow(r) { var o = {}; FIELDS.forEach(function (k) { o[k] = (k === 'l' || k === 'u') ? !!r[k] : (r[k] == null ? '' : String(r[k])); }); o.ca = r.created_at || ''; o.ua = r.updated_at || ''; return o; }
+function toRow(p) { var o = {}; FIELDS.forEach(function (k) { o[k] = (k === 'l' || k === 'u') ? !!p[k] : String(p[k] == null ? '' : p[k]); }); return o; }
 async function cloudLoad() {
   var all = [], off = 0, step = 1000, rows;
   do {
@@ -41,53 +38,99 @@ async function cloudLoad() {
   } while (rows.length === step);
   return all;
 }
-async function cloudInsert(list) {
-  var out = [];
-  for (var i = 0; i < list.length; i += 100) {
-    var rows = await sb('POST', 'points', list.slice(i, i + 100).map(toRow), 'return=representation');
-    if (!Array.isArray(rows) || rows.length !== list.slice(i, i + 100).length) throw new Error('Сервер подтвердил не все записи.');
-    out = out.concat(rows.map(fromRow));
-  }
-  return out;
-}
-async function cloudUpdate(rec) {
-  var body = toRow(rec); delete body.id; body.updated_at = new Date().toISOString();
-  var rows = await sb('PATCH', 'points?id=eq.' + encodeURIComponent(rec.id), body, 'return=representation');
-  if (!Array.isArray(rows) || !rows.length) throw new Error('Запись не изменена: её нет в базе или нет прав на изменение.');
-  return fromRow(rows[0]);
-}
 async function cloudDelete(id) {
   var rows = await sb('DELETE', 'points?id=eq.' + encodeURIComponent(id), undefined, 'return=representation');
   if (!Array.isArray(rows) || !rows.length) throw new Error('Не удалено: сервер не разрешает удаление (или записи уже нет).');
 }
-async function cloudUpsert(list) {
-  var out = [];
-  for (var i = 0; i < list.length; i += 100) {
-    var part = list.slice(i, i + 100);
-    var rows = await sb('POST', 'points?on_conflict=id', part.map(toRow), 'resolution=merge-duplicates,return=representation');
-    if (!Array.isArray(rows) || rows.length !== part.length) throw new Error('Сервер подтвердил не все записи.');
-    out = out.concat(rows.map(fromRow));
+
+/* ----- вид базы = копия из облака + то, что ещё не отправлено ----- */
+function rebuild() {
+  var m = {}; pending = {};
+  cache.rows.forEach(function (r) { m[r.id] = r; });
+  ops.forEach(function (o) {
+    pending[o.id] = 1;
+    if (o.type === 'ins') { var old = m[o.id]; m[o.id] = Object.assign({}, old || {}, o.rec, { ca: old ? old.ca : o.at, ua: old ? o.at : o.at }); }
+    else if (m[o.id]) m[o.id] = Object.assign({}, m[o.id], o.patch, o.quiet ? {} : { ua: o.at });
+  });
+  pts = Object.keys(m).map(function (k) { return m[k]; });
+}
+function enqueue(op) {
+  op.at = new Date().toISOString();
+  var ex = ops.find(function (o) { return o.id === op.id; });
+  if (ex) {
+    if (!op.quiet) ex.at = op.at;
+    ex.quiet = !!(ex.quiet && op.quiet);
+    if (op.type === 'ins') { ex.type = 'ins'; ex.rec = op.rec; delete ex.patch; }
+    else if (ex.type === 'ins') ex.rec = Object.assign({}, ex.rec, op.patch);
+    else ex.patch = Object.assign({}, ex.patch, op.patch);
+  } else ops.push(op);
+  lsSet(K_OPS, ops); rebuild();
+}
+function fmtAt(iso) {
+  if (!iso) return 'ещё не загружалась';
+  var d = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function syncUi() {
+  var st = $('syncSt'), pe = $('pend'), b = $('sync');
+  if (st) st.textContent = 'База обновлена: ' + fmtAt(cache.at) + (ops.length ? ' · ждёт отправки: ' + ops.length : '') + (lastErr ? ' · ' + lastErr : '');
+  if (pe) { pe.style.display = ops.length ? 'inline-flex' : 'none'; pe.textContent = 'ждёт отправки: ' + ops.length; }
+  if (b) b.classList.toggle('spin', syncing);
+}
+/* сначала отправляем накопленное, потом скачиваем свежую базу */
+async function sync() {
+  if (syncing) return false;
+  syncing = true; lastErr = ''; syncUi();
+  try {
+    while (ops.length) {
+      var o = ops[0], rows;
+      if (o.type === 'ins') {
+        var batch = [];
+        for (var i = 0; i < ops.length && ops[i].type === 'ins' && batch.length < 100; i++) batch.push(ops[i]);
+        rows = await sb('POST', 'points?on_conflict=id', batch.map(function (b) { return toRow(b.rec); }), 'resolution=merge-duplicates,return=representation');
+        if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error('Сервер подтвердил не все записи.');
+        ops.splice(0, batch.length);
+      } else {
+        var patch = Object.assign({}, o.patch, o.quiet ? {} : { updated_at: new Date().toISOString() });
+        rows = await sb('PATCH', 'points?id=eq.' + encodeURIComponent(o.id), patch, 'return=representation');
+        if (!Array.isArray(rows) || !rows.length) {
+          var full = pts.find(function (p) { return p.id === o.id; });
+          if (full) {
+            rows = await sb('POST', 'points?on_conflict=id', [toRow(full)], 'resolution=merge-duplicates,return=representation');
+            if (!Array.isArray(rows) || !rows.length) throw new Error('Сервер не подтвердил запись.');
+          }
+        }
+        ops.shift();
+      }
+      lsSet(K_OPS, ops);
+    }
+    cache = { at: new Date().toISOString(), rows: await cloudLoad() };
+    lsSet(K_CACHE, cache);
+  } catch (e) { lastErr = e.message; }
+  syncing = false; rebuild(); syncUi(); draw();
+  return !lastErr;
+}
+/* запись: сразу в телефон (очередь), потом пробуем отправить */
+async function saveRec(rec, orig) {
+  if (!orig) enqueue({ type: 'ins', id: rec.id, rec: rec });
+  else {
+    var patch = {};
+    FIELDS.forEach(function (k) { if (k !== 'id' && rec[k] !== orig[k]) patch[k] = rec[k]; });
+    if (!Object.keys(patch).length) return 'same';
+    enqueue({ type: 'upd', id: rec.id, patch: patch });
   }
-  return out;
+  draw(); syncUi();
+  await sync();
+  return ops.some(function (o) { return o.id === rec.id; }) ? 'queued' : 'cloud';
+}
+function savedMsg(r) {
+  if (r === 'cloud') say('Сохранено в облаке ✓');
+  else if (r === 'queued') say('Сохранено в телефоне, ещё не в облаке' + (lastErr ? ' (' + lastErr + ')' : '') + '. Отправится само, когда появится связь.');
 }
 function setReady(on) {
   ready = on;
-  ['shot', 'build', 'addOne', 'imp', 'q'].forEach(function (id) { if ($(id)) $(id).disabled = !on; });
-  var lab = document.querySelector('label[for="shot"]'); if (lab) { lab.style.opacity = on ? '' : '.45'; lab.style.pointerEvents = on ? '' : 'none'; }
-}
-var retryBtn = null;
-async function init() {
-  setReady(false);
-  if (retryBtn) { retryBtn.remove(); retryBtn = null; }
-  say('Загружаю базу из облака…');
-  try {
-    pts = await cloudLoad();
-    setReady(true); say('База загружена: ' + pts.length + ' точек. Выбери скриншоты рейсового плана.'); draw(); qUpd();
-  } catch (e) {
-    say(e.message + ' Пока база не загрузилась, распознавание и поиск недоступны.');
-    retryBtn = el('button', { class: 'pbtn sm', text: 'Повторить', style: 'margin-top:8px', onclick: init });
-    $('msg').after(retryBtn);
-  }
+  ['gal', 'cam', 'build', 'addOne', 'imp', 'q'].forEach(function (id) { if ($(id)) $(id).disabled = !on; });
+  [].forEach.call(document.querySelectorAll('label.pbtn[data-need]'), function (l) { l.style.opacity = on ? '' : '.45'; l.style.pointerEvents = on ? '' : 'none'; });
 }
 function say(t) { $('msg').textContent = t; }
 function esc(s) { return String(s == null ? '' : s); }
@@ -163,159 +206,246 @@ async function prep(file) {
   x.putImageData(d, 0, 0);
   return c;
 }
-var queue = [];
-function qUpd() {
-  var n = queue.length;
-  $('build').style.display = n ? 'flex' : 'none';
-  $('clear').style.display = (n || stops.length) ? 'flex' : 'none';
-  if (n) say('Скриншотов: ' + n + '. Добавь ещё или нажми «Построить план».');
+
+/* ---------- значки ---------- */
+function svg(inner, w, st, extra) { return '<svg width="' + (w || 18) + '" height="' + (w || 18) + '" viewBox="0 0 24 24" fill="none" stroke="' + (st || 'currentColor') + '" stroke-width="' + (extra || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>'; }
+var ICO_COPY = svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>');
+var ICO_OK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18, '#4ade80', 2.2);
+var ICO_CHK = svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3l5-6"/>', 22, '#4ade80', 2);
+var ICO_Q = svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17v.01"/>', 22, '#f5a524', 2);
+var ICO_LIKE = svg('<circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8"/>', 22, '#f5a524', 2);
+var ICO_DOWN = svg('<path d="M6 9l6 6l6-6"/>', 18, '#a3acc2');
+var ICO_UP = svg('<path d="M6 15l6-6l6 6"/>', 18, '#a3acc2');
+var ICO_REF = svg('<path d="M20 11a8 8 0 0 0-14.5-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 20v-5h-5"/>', 20);
+/* коробка: загрузка = стрелка в коробку, выгрузка = стрелка из коробки, обе = две стрелки */
+function boxIco(l, u, w) {
+  if (!l && !u) return '';
+  var g = '#4ade80', o = '#f5a524', box = '<path d="M4 13h16v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" stroke="#a3acc2"/><path d="M4 13l2-3h3M20 13l-2-3h-3" stroke="#a3acc2"/>', a = '';
+  if (l && u) a = '<path d="M8.5 3v7M6 7.5l2.5 2.5L11 7.5" stroke="' + g + '"/><path d="M15.5 10V3M13 5.5L15.5 3L18 5.5" stroke="' + o + '"/>';
+  else if (l) a = '<path d="M12 3v7M9 7.5l3 3l3-3" stroke="' + g + '"/>';
+  else a = '<path d="M12 10V3M9 5.5l3-3l3 3" stroke="' + o + '"/>';
+  return svg(box + a, w || 20, 'currentColor', 1.9);
 }
-$('shot').onchange = function (e) {
-  [].slice.call(e.target.files).forEach(function (f) { queue.push(f); });
-  e.target.value = ''; qUpd();
+function boxEl(q) {
+  var l = q.l || q.act === 'l', u = q.u || q.act === 'u';
+  if (!l && !u) return null;
+  var s = el('span', { class: 'bx', title: (l ? 'загрузка ' : '') + (u ? 'выгрузка' : '') }); s.innerHTML = boxIco(l, u, 22); return s;
+}
+/* флаги стран */
+var FLG = {
+  DE: ['h', '#000', '#dd0000', '#ffce00'], NL: ['h', '#ae1c28', '#ffffff', '#21468b'], LU: ['h', '#ed2939', '#ffffff', '#00a2e1'],
+  AT: ['h', '#ed2939', '#ffffff', '#ed2939'], PL: ['h', '#ffffff', '#dc143c'], BE: ['v', '#000', '#fdda24', '#ef3340'],
+  FR: ['v', '#0055a4', '#ffffff', '#ef4135'], IT: ['v', '#009246', '#ffffff', '#ce2b37']
 };
-$('clear').onclick = function () { queue = []; stops = []; say('Выбери один или несколько скриншотов рейсового плана.'); qUpd(); draw(); };
+function flagEl(cc) {
+  cc = String(cc || '').toUpperCase();
+  var s = el('span', { class: 'fl', title: cc }), f = FLG[cc], h = '';
+  if (f) {
+    var n = f.length - 1, i;
+    for (i = 1; i <= n; i++) h += f[0] === 'h' ? '<rect x="0" y="' + (14 * (i - 1) / n) + '" width="20" height="' + (14 / n + .2) + '" fill="' + f[i] + '"/>' : '<rect x="' + (20 * (i - 1) / n) + '" y="0" width="' + (20 / n + .2) + '" height="14" fill="' + f[i] + '"/>';
+  } else if (cc === 'DK') h = '<rect width="20" height="14" fill="#c8102e"/><rect x="6" width="2.6" height="14" fill="#fff"/><rect y="5.7" width="20" height="2.6" fill="#fff"/>';
+  else if (cc === 'CH') h = '<rect width="20" height="14" fill="#d52b1e"/><rect x="8.6" y="3" width="2.8" height="8" fill="#fff"/><rect x="6" y="5.6" width="8" height="2.8" fill="#fff"/>';
+  else if (cc === 'CZ') h = '<rect width="20" height="7" fill="#fff"/><rect y="7" width="20" height="7" fill="#d7141a"/><path d="M0 0L10 7L0 14z" fill="#11457e"/>';
+  else { s.className = 'fl cc'; s.textContent = cc || '?'; return s; }
+  s.innerHTML = '<svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">' + h + '</svg>';
+  return s;
+}
+
+/* ---------- копирование ---------- */
+function addr(p) { return [p.street, [p.zip, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
+function copyBtn(text, label) {
+  var b = el('button', { class: 'pbtn sm cp', 'aria-label': label, title: label });
+  b.innerHTML = ICO_COPY;
+  b.onclick = function (e) {
+    e.stopPropagation();
+    var done = function () { b.innerHTML = ICO_OK; setTimeout(function () { b.innerHTML = ICO_COPY; }, 1200); };
+    var fb = function () { var a = el('textarea'); a.value = text; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (x) {} a.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fb); } catch (x) { fb(); }
+  };
+  return b;
+}
+function coRow(label, c) {
+  if (!c) return null;
+  return el('div', { class: 'co' }, [el('span', { class: 'l', text: label }), el('b', { text: c }), copyBtn(c, 'Копировать координаты')]);
+}
+function nameAddr(q) { return [q.name, q.street, [q.zip, q.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
+function dateLine(q) {
+  if (!q.ca) return null;
+  var c = Date.parse(q.ca), u = Date.parse(q.ua || q.ca), ch = u - c > 60000, d = new Date(ch ? u : c), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return el('div', { class: 'dt', text: (ch ? 'Изменена ' : 'Добавлена ') + p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() });
+}
+function detail(q) {
+  var k = [
+    el('div', { class: 'ad' }, [el('span', { class: 'a', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]),
+    coRow('Заезд', q.gate), coRow('Рампа', q.ramp)
+  ];
+  if (q.notes) k.push(el('div', { class: 'nt', text: q.notes }));
+  k.push(dateLine(q));
+  return k;
+}
+
+/* ---------- план ---------- */
+function savePlan() { lsSet(K_PLAN, plan); }
+function curIdx() { for (var i = 0; i < plan.length; i++) if (!plan[i].done) return i; return -1; }
+function matchOf(s) { return findPoint(s); }
+function addToBase(list) {
+  list.forEach(function (s) {
+    var id = newId();
+    enqueue({ type: 'ins', id: id, rec: { id: id, name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' } });
+  });
+}
+function planRow(i, s, cur) {
+  var m = matchOf(s), p = m && m.p, sure = m && m.sure, q = p || s;
+  var isOpen = openMap[i] !== undefined ? openMap[i] : (i === cur);
+  var w = el('div', { class: 'pl' + (s.done ? ' done' : '') + (i === cur ? ' cur' : '') });
+  var num = el('span', { class: 'n' }); if (s.done) num.innerHTML = ICO_OK; else num.textContent = String(i + 1);
+  var st = el('span', { class: 'stt' }); st.innerHTML = !p ? ICO_Q : (sure ? ICO_CHK : ICO_LIKE);
+  st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
+  var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
+  var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; draw(); } }, [
+    num, flagEl(q.country || s.country),
+    el('span', { class: 'nm' }, [el('b', { text: q.name || '(без названия)' }), el('span', { class: 'ct', text: q.city ? ' ' + q.city : '' })]),
+    boxEl(Object.assign({}, p || {}, { act: s.act })), st, ch]);
+  w.appendChild(head);
+  if (isOpen) {
+    var body = el('div', { class: 'pb' }, detail(q));
+    if (p && !sure) {
+      body.appendChild(el('div', { class: 'warn', text: 'На скриншоте: ' + [s.name, addr(s)].filter(Boolean).join(', ') }));
+      body.appendChild(el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; savePlan(); draw(); } }));
+    }
+    if (!p) body.appendChild(el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: async function (e) {
+      e.currentTarget.disabled = true; addToBase([s]); draw(); await sync(); savedMsg(ops.length ? 'queued' : 'cloud'); } }));
+    body.appendChild(el('button', { class: 'pbtn ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } }));
+    w.appendChild(body);
+  }
+  return w;
+}
+var clrArmed = false;
+function drawPlan() {
+  var card = $('planCard'); card.style.display = plan.length ? '' : 'none';
+  if (!plan.length) return;
+  var cur = curIdx(), done = plan.filter(function (s) { return s.done; }).length;
+  $('planHd').textContent = cur < 0 ? 'План рейса · всё выполнено' : 'План рейса · выполнено ' + done + ' из ' + plan.length;
+  var res = $('res'); res.replaceChildren();
+  var nNew = 0;
+  plan.forEach(function (s, i) { if (!matchOf(s)) nNew++; res.appendChild(planRow(i, s, cur)); });
+  var b = $('addNew');
+  if (nNew) { b.style.display = 'flex'; b.textContent = 'Добавить все новые в базу (' + nNew + ')'; } else b.style.display = 'none';
+  $('clrPlan').textContent = clrArmed ? 'Нажми ещё раз, чтобы очистить' : 'Очистить план';
+}
+$('addNew').onclick = async function () {
+  var list = plan.filter(function (s) { return !matchOf(s); });
+  if (!list.length) return;
+  addToBase(list); draw(); await sync(); savedMsg(ops.length ? 'queued' : 'cloud');
+};
+$('clrPlan').onclick = function () {
+  if (!clrArmed) { clrArmed = true; drawPlan(); setTimeout(function () { clrArmed = false; drawPlan(); }, 4000); return; }
+  clrArmed = false; plan = []; openMap = {}; savePlan(); say('План очищен.'); draw();
+};
+
+/* ---------- создание плана из снимков ---------- */
+function shotsUpd() {
+  var n = shots.length;
+  $('shotN').textContent = n ? 'Выбрано снимков: ' + n : '';
+  $('build').style.display = n ? 'flex' : 'none';
+  $('reset').style.display = n ? 'flex' : 'none';
+  if (n) say('Добавь ещё снимки или нажми «Создать план».');
+}
+function addShots(e) { [].slice.call(e.target.files).forEach(function (f) { shots.push(f); }); e.target.value = ''; shotsUpd(); }
+$('gal').onchange = addShots; $('cam').onchange = addShots;
+$('reset').onclick = function () { shots = []; say('Выбор сброшен.'); shotsUpd(); };
 $('build').onclick = async function () {
-  var files = queue.slice();
+  var files = shots.slice();
   if (!files.length || !ready) return;
   if (!window.Tesseract) { say('Распознавание не загрузилось. Нужен интернет при первом запуске.'); return; }
+  if (plan.length && !window.confirm('Заменить текущий план новым?')) return;
   var bar = $('bar'), bi = $('barI'); bar.style.display = 'block'; bi.style.width = '0';
   var found = [], worker = null;
   try {
     say('Готовлю распознавание…');
     var cur = 0;
     worker = await Tesseract.createWorker('eng+deu', 1, { logger: function (m) {
-      if (m.status === 'recognizing text') { bi.style.width = Math.round(((cur + m.progress) / files.length) * 100) + '%'; }
+      if (m.status === 'recognizing text') bi.style.width = Math.round(((cur + m.progress) / files.length) * 100) + '%';
     } });
     for (var i = 0; i < files.length; i++) {
-      cur = i; say('Читаю скриншот ' + (i + 1) + ' из ' + files.length + '…');
+      cur = i; say('Читаю снимок ' + (i + 1) + ' из ' + files.length + '…');
       var r = await worker.recognize(await prep(files[i]));
       parse(r.data.text).forEach(function (s) {
         var key = flat(s.zip + s.street);
         if (!found.some(function (f) { return flat(f.zip + f.street) === key || (f.zip === s.zip && sim(streetKey(f.street), streetKey(s.street)) > .85 && houseNo(f.street) === houseNo(s.street)); })) found.push(s);
       });
     }
-    stops = found;
-    var chg = [];
-    found.forEach(function (s) { var m = findPoint(s); if (m && m.sure && s.act && !m.p[s.act] && chg.indexOf(m.p) < 0) chg.push(m.p); });
-    var failed = '';
-    for (var ci = 0; ci < chg.length; ci++) {
-      var cp = chg[ci], upd = Object.assign({}, cp);
-      found.forEach(function (s) { var m = findPoint(s); if (m && m.p === cp && m.sure && s.act) upd[s.act] = true; });
-      try { putLocal(await cloudUpdate(upd)); } catch (e) { failed = e.message; }
-    }
-    say((found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй скриншот почётче.') + (failed ? ' Значки загрузки/выгрузки в облако не записались: ' + failed : ''));
+    plan = found.map(function (s) { s.done = false; return s; }); openMap = {}; savePlan(); shots = [];
+    /* значки загрузки/выгрузки у точно найденных точек дописываются сами, дата изменения при этом не меняется */
+    var seen = {};
+    plan.forEach(function (s) {
+      var m = findPoint(s);
+      if (m && m.sure && s.act && !m.p[s.act]) { var pr = seen[m.p.id] || (seen[m.p.id] = {}); pr[s.act] = true; }
+    });
+    Object.keys(seen).forEach(function (id) { enqueue({ type: 'upd', id: id, patch: seen[id], quiet: true }); });
+    say(found.length ? 'Найдено остановок: ' + found.length + '. Сверь с экраном.' : 'Адресов не нашёл. Попробуй снимок почётче.');
   } catch (x) { say('Не получилось прочитать. Проверь интернет (первый запуск) и попробуй ещё раз.'); }
   try { if (worker) await worker.terminate(); } catch (x) {}
-  bar.style.display = 'none';
-  qUpd();
-  draw();
+  bar.style.display = 'none'; shotsUpd(); draw();
+  if (ops.length) sync();
 };
 
-/* ---------- показ ---------- */
-function copy(text, btn) {
-  var done = function () { btn.textContent = '✓'; setTimeout(function () { btn.textContent = 'Копия'; }, 1200); };
-  try { navigator.clipboard.writeText(text).then(done, function () { fb(); }); } catch (e) { fb(); }
-  function fb() { var t = el('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
-}
-function coRow(label, c) {
-  if (!c) return null;
-  return el('div', { class: 'co' }, [el('span', { class: 'l', text: label }), el('b', { text: c }),
-    copyBtn(null, c, 'Копировать координаты')]);
-}
-var ICO_L = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6l6 6"/></svg>';
-var ICO_U = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5a524" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6l6-6"/></svg>';
-function flagsEl(q) {
-  var l = q.l || q.act === 'l', u = q.u || q.act === 'u';
-  if (!l && !u) return null;
-  var w = el('span', { style: 'display:inline-flex;gap:3px;align-items:center', title: (l ? 'загрузка ' : '') + (u ? 'выгрузка' : '') });
-  w.innerHTML = (l ? ICO_L : '') + (u ? ICO_U : '');
+/* ---------- база ---------- */
+function baseRow(p) {
+  var isOpen = !!openBase[p.id];
+  var w = el('div', { class: 'pl' });
+  var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
+  w.appendChild(el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openBase[p.id] = !isOpen; drawBase(); } }, [
+    flagEl(p.country),
+    el('span', { class: 'nm' }, [el('b', { text: p.name || '(без названия)' }), el('span', { class: 'ct', text: p.city ? ' ' + p.city : '' })]),
+    pending[p.id] ? el('span', { class: 'tag new', text: 'не отправлено' }) : null, boxEl(p), ch]));
+  if (isOpen) {
+    var b = el('div', { class: 'pb' }, detail(p));
+    b.appendChild(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p); } }));
+    w.appendChild(b);
+  }
   return w;
 }
-function addr(p) { return [p.street, [p.zip, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
-var ICO_COPY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
-var ICO_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function copyBtn(q, raw, label) {
-  var b = el('button', { class: 'pbtn sm', 'aria-label': label || 'Копировать название и адрес', title: label || 'Копировать название и адрес', style: 'padding:4px 9px;flex-shrink:0' });
-  b.innerHTML = ICO_COPY;
-  b.onclick = function () {
-    var t = raw || [q.name, q.street, [q.zip, q.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    var done = function () { b.innerHTML = ICO_OK; setTimeout(function () { b.innerHTML = ICO_COPY; }, 1200); };
-    var fb = function () { var a = el('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); };
-    try { navigator.clipboard.writeText(t).then(done, fb); } catch (e) { fb(); }
-  };
-  return b;
-}
-function card(i, s, p, sure) {
-  var isNew = !p, q = p || s, fuzzy = !!p && sure === false;
-  var kids = [
-    el('div', { class: 'h' }, [flagsEl(q), el('span', { class: 'n', text: (i != null ? (i + 1) + '. ' : '') + (q.name || '(без названия)') }), el('span', { class: 'tag ' + (isNew || fuzzy ? 'new' : 'ok'), text: isNew ? 'новая' : fuzzy ? 'похоже, проверь' : 'есть в базе' })]),
-    el('div', { style: 'display:flex;gap:8px;align-items:center' }, [el('div', { class: 'a', style: 'flex:1;min-width:0', text: addr(q) }), copyBtn(q)])
-  ];
-  if (fuzzy) {
-    kids.push(el('div', { class: 'a', style: 'color:#f5a524', text: 'На скриншоте: ' + [s.name, addr(s)].filter(Boolean).join(', ') }),
-      el('div', { style: 'display:flex;justify-content:flex-end' }, [el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; draw(); } })]));
-  }
-  if (p) {
-    kids.push(coRow('Заезд', p.gate), coRow('Рампа', p.ramp));
-    if (p.notes) kids.push(el('div', { class: 'nt', text: p.notes }));
-  }
-  kids.push(el('div', { style: 'display:flex;justify-content:flex-end' }, [el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p || { name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, l: s.act === 'l', u: s.act === 'u' }, !p); } })]));
-  return el('div', { class: 'pt' }, kids);
-}
-function draw() {
-  $('cnt').textContent = 'в базе: ' + pts.length;
-  var res = $('res'); res.replaceChildren();
-  var nNew = 0;
-  stops.forEach(function (s, i) { var m = findPoint(s); if (!m) nNew++; res.appendChild(card(i, s, m && m.p, m && m.sure)); });
-  var b = $('addNew');
-  if (nNew) { b.style.display = 'flex'; b.textContent = 'Добавить новые в базу (' + nNew + ')'; } else b.style.display = 'none';
+function drawBase() {
+  $('baseCnt').textContent = pts.length + ' точек';
+  $('baseBody').style.display = baseOpen ? '' : 'none';
+  $('baseChv').innerHTML = baseOpen ? ICO_UP : ICO_DOWN;
+  if (!baseOpen) return;
   var qv = flat($('q').value), box = $('base'); box.replaceChildren();
-  var list = pts.filter(function (p) { return flat(p.name + p.city + p.zip + p.street).indexOf(qv) >= 0 && (kind === 'all' || p[kind]); }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
-  list.forEach(function (p) { box.appendChild(card(null, p, p)); });
-  if (!list.length) box.appendChild(el('div', { class: 'msg', text: pts.length ? 'Ничего не найдено.' : 'База пуста. Загрузи скриншот или добавь точку.' }));
+  var list = pts.filter(function (p) { return flat(p.name + p.city + p.zip + p.street + p.country).indexOf(qv) >= 0; }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
+  list.slice(0, baseLim).forEach(function (p) { box.appendChild(baseRow(p)); });
+  if (!list.length) box.appendChild(el('div', { class: 'msg', text: pts.length ? 'Ничего не найдено.' : 'База пуста.' }));
+  var more = $('more'); more.style.display = list.length > baseLim ? 'flex' : 'none'; more.textContent = 'Показать ещё (' + (list.length - baseLim) + ')';
 }
-$('addNew').onclick = async function () {
-  var list = [];
-  stops.forEach(function (s) { if (!findPoint(s)) list.push({ id: newId(), name: s.name, street: s.street, zip: s.zip, city: s.city, country: s.country, gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); });
-  if (!list.length) return;
-  var b = $('addNew'); b.disabled = true; say('Сохраняю в облако…');
-  try {
-    (await cloudInsert(list)).forEach(putLocal);
-    say('Добавлено точек: ' + list.length + '. Координаты и заметки впиши через «Править».');
-  } catch (e) { say('Не сохранилось: ' + e.message + ' Новые точки в базу не добавлены.'); }
-  b.disabled = false; draw();
-};
-$('q').oninput = draw;
-[].forEach.call(document.querySelectorAll('[data-k]'), function (b) {
-  b.onclick = function () {
-    kind = b.getAttribute('data-k');
-    [].forEach.call(document.querySelectorAll('[data-k]'), function (x) { x.classList.toggle('acc', x === b); });
-    draw();
-  };
-});
-$('addOne').onclick = function () { edit({ country: 'DE' }, true); };
+function draw() { $('cnt').textContent = 'в базе: ' + pts.length; drawPlan(); drawBase(); }
+$('baseHd').onclick = function () { baseOpen = !baseOpen; drawBase(); };
+$('q').oninput = function () { baseLim = 60; drawBase(); };
+$('more').onclick = function () { baseLim += 60; drawBase(); };
+$('sync').onclick = async function () { say('Обновляю базу…'); var ok = await sync(); say(ok ? 'База обновлена: ' + pts.length + ' точек.' : 'Не получилось обновить: ' + lastErr + (ops.length ? ' Правки ждут отправки.' : '')); };
+$('pend').onclick = $('sync').onclick;
+$('addOne').onclick = function () { baseOpen = true; drawBase(); edit({ country: 'DE' }); };
 
-/* ---------- правка ---------- */
+/* ---------- правка (только в базе) ---------- */
 function coord(s) { var m = String(s || '').match(/(-?\d{1,2}\.\d{3,})[^\d-]+(-?\d{1,3}\.\d{3,})/); return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? m[1] + ', ' + m[2] : ''; }
 function closeSheet() { $('ov').style.display = 'none'; document.body.style.overflow = ''; $('sheet').replaceChildren(); }
-function edit(p, isNew) {
+function edit(p) {
   if (!ready) { say('Подожди, база ещё не загрузилась.'); return; }
   var f = {};
   function inp(k, label, ph) { var i = el('input', { placeholder: ph || '', autocomplete: 'off' }); i.value = p[k] || ''; f[k] = i; return el('label', {}, [document.createTextNode(label), i]); }
   var notes = el('textarea', { rows: '4', placeholder: 'Нажми микрофон на клавиатуре и наговори' }); notes.value = p.notes || '';
   var err = el('div', { class: 'err', role: 'alert' }), armed = false;
   var fl = { l: !!p.l, u: !!p.u };
-  function tg(k, ico, text) {
+  function tg(k, text) {
     var b = el('button', { class: 'pbtn sm', style: 'width:100%' });
-    var paint = function () { b.innerHTML = ico + '<span>' + text + '</span>'; b.classList.toggle('acc', fl[k]); };
+    var paint = function () { b.innerHTML = boxIco(k === 'l', k === 'u', 20) + '<span>' + text + '</span>'; b.classList.toggle('acc', fl[k]); };
     b.onclick = function () { fl[k] = !fl[k]; paint(); }; paint(); return b;
   }
-  var kinds = el('div', { class: 'g3' }, [tg('l', ICO_L, 'Загрузка'), tg('u', ICO_U, 'Выгрузка')]);
-  var sh = $('sheet'); sh.replaceChildren(
+  var kinds = el('div', { class: 'g3' }, [tg('l', 'Загрузка'), tg('u', 'Выгрузка')]);
+  $('sheet').replaceChildren(
     el('b', { text: p.id ? 'Правка точки' : 'Новая точка' }),
     inp('name', 'Фирма'), inp('street', 'Улица и дом'),
     el('div', { class: 'g2' }, [inp('zip', 'Индекс'), inp('city', 'Город')]),
+    inp('country', 'Страна (DE, NL, BE, LU…)'),
     inp('gate', 'Координаты заезда', '49.90796, 8.49559'), inp('ramp', 'Координаты рампы', 'если отличается'),
     kinds, el('label', {}, [document.createTextNode('Заметка'), notes]), err,
     el('div', { class: 'g3' }, [
@@ -323,26 +453,28 @@ function edit(p, isNew) {
         var btn = e.currentTarget, v = function (k) { return f[k].value.trim(); };
         for (var k of ['gate', 'ramp']) if (v(k) && !coord(v(k))) { err.textContent = 'Не понял координаты. Нужно так: 49.90796, 8.49559'; return; }
         if (!v('name') && !v('street')) { err.textContent = 'Впиши название или адрес.'; return; }
-        var rec = { id: p.id || newId(), name: v('name'), street: v('street'), zip: v('zip'), city: v('city'), country: p.country || '', gate: coord(v('gate')), ramp: coord(v('ramp')), notes: notes.value.trim(), l: fl.l, u: fl.u };
-        err.textContent = ''; btn.disabled = true; btn.textContent = 'Сохраняю…';
-        try {
-          var saved = p.id ? await cloudUpdate(rec) : (await cloudInsert([rec]))[0];
-          putLocal(saved); closeSheet(); say('Сохранено в облаке ✓'); draw();
-        } catch (x) { err.textContent = 'Не сохранилось: ' + x.message; btn.disabled = false; btn.textContent = 'Сохранить'; }
+        var rec = { id: p.id || newId(), name: v('name'), street: v('street'), zip: v('zip'), city: v('city'), country: v('country').toUpperCase(), gate: coord(v('gate')), ramp: coord(v('ramp')), notes: notes.value.trim(), l: fl.l, u: fl.u };
+        btn.disabled = true; btn.textContent = 'Сохраняю…';
+        var r = await saveRec(rec, p.id ? p : null);
+        closeSheet(); if (r === 'same') say('Без изменений.'); else savedMsg(r);
       } }),
       el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]),
     p.id ? el('button', { class: 'pbtn red', text: 'Удалить точку', onclick: async function (e) {
       var btn = e.currentTarget;
       if (!armed) { armed = true; btn.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
       btn.disabled = true; err.textContent = '';
-      try { await cloudDelete(p.id); pts = pts.filter(function (x) { return x.id !== p.id; }); closeSheet(); say('Точка удалена.'); draw(); }
-      catch (x) { err.textContent = 'Не удалилось: ' + x.message; btn.disabled = false; armed = false; btn.textContent = 'Удалить точку'; }
+      try {
+        if (!pending[p.id] || cache.rows.some(function (r) { return r.id === p.id; })) await cloudDelete(p.id);
+        cache.rows = cache.rows.filter(function (x) { return x.id !== p.id; }); lsSet(K_CACHE, cache);
+        ops = ops.filter(function (o) { return o.id !== p.id; }); lsSet(K_OPS, ops); rebuild();
+        closeSheet(); say('Точка удалена.'); draw(); syncUi();
+      } catch (x) { err.textContent = 'Не удалилось: ' + x.message; btn.disabled = false; armed = false; btn.textContent = 'Удалить точку'; }
     } }) : null);
   $('ov').style.display = 'flex'; document.body.style.overflow = 'hidden';
 }
 $('ov').onclick = function (e) { if (e.target === $('ov')) closeSheet(); };
 
-/* ---------- копия ---------- */
+/* ---------- резервная копия ---------- */
 $('exp').onclick = function () {
   var a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(pts, null, 1)], { type: 'application/json' })), download: 'moi-tochki.json' });
   document.body.appendChild(a); a.click(); a.remove(); say('Файл скачан.');
@@ -350,20 +482,41 @@ $('exp').onclick = function () {
 $('imp').onchange = async function (e) {
   var fl = e.target.files[0]; e.target.value = ''; if (!fl || !ready) return;
   try {
-    var a = JSON.parse(await fl.text()), list = [], seen = {};
+    var a = JSON.parse(await fl.text()), n = 0, seen = {};
     if (!Array.isArray(a)) throw new Error('bad');
     a.forEach(function (p) {
       if (!p || !(p.name || p.street)) return;
       var id = /^[\w-]+$/.test(p.id || '') ? p.id : newId();
       if (seen[id]) return; seen[id] = 1;
-      list.push({ id: id, name: esc(p.name), street: esc(p.street), zip: esc(p.zip), city: esc(p.city), country: esc(p.country), gate: coord(p.gate), ramp: coord(p.ramp), notes: esc(p.notes), l: !!p.l, u: !!p.u });
+      enqueue({ type: 'ins', id: id, rec: { id: id, name: esc(p.name), street: esc(p.street), zip: esc(p.zip), city: esc(p.city), country: esc(p.country), gate: coord(p.gate), ramp: coord(p.ramp), notes: esc(p.notes), l: !!p.l, u: !!p.u } }); n++;
     });
-    if (!list.length) { say('В файле нет точек.'); return; }
-    say('Загружаю в облако: ' + list.length + '…');
-    (await cloudUpsert(list)).forEach(putLocal);
-    say('Загружено в облако точек: ' + list.length); draw();
-  } catch (x) { say(x && x.message && x.message !== 'bad' ? 'Не сохранилось: ' + x.message : 'Этот файл не подошёл.'); }
+    if (!n) { say('В файле нет точек.'); return; }
+    draw(); await sync();
+    say(ops.length ? 'Загружено в телефон: ' + n + '. В облако отправится, когда появится связь.' : 'Загружено в облако точек: ' + n);
+  } catch (x) { say('Этот файл не подошёл.'); }
 };
 
-draw(); qUpd(); init();
+/* ---------- запуск ---------- */
+var retryBtn = null;
+async function init() {
+  if (retryBtn) { retryBtn.remove(); retryBtn = null; }
+  cache = lsGet(K_CACHE, { at: '', rows: [] }); ops = lsGet(K_OPS, []); plan = lsGet(K_PLAN, []);
+  if (!Array.isArray(ops)) ops = []; if (!Array.isArray(plan)) plan = [];
+  rebuild(); draw(); syncUi(); shotsUpd();
+  if (cache.at) {
+    setReady(true); say('База на телефоне: ' + pts.length + ' точек. Обновляю…');
+    var ok = await sync();
+    say(ok ? 'База обновлена: ' + pts.length + ' точек.' : 'Работаю без связи с облаком (' + lastErr + ') — база из телефона.');
+    return;
+  }
+  setReady(false); say('Загружаю базу из облака…');
+  if (await sync()) { setReady(true); say('База загружена: ' + pts.length + ' точек.'); }
+  else {
+    say(lastErr + ' Первый раз базу нужно загрузить из облака, пока нет связи распознавание и поиск недоступны.');
+    retryBtn = el('button', { class: 'pbtn sm', text: 'Повторить', style: 'margin-top:8px', onclick: init });
+    $('msg').after(retryBtn);
+  }
+}
+window.addEventListener('online', function () { if (ready) sync(); });
+init();
 })();
