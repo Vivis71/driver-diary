@@ -211,9 +211,10 @@ async function prep(file) {
 function svg(inner, w, st, extra) { return '<svg width="' + (w || 18) + '" height="' + (w || 18) + '" viewBox="0 0 24 24" fill="none" stroke="' + (st || 'currentColor') + '" stroke-width="' + (extra || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>'; }
 var ICO_COPY = svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>');
 var ICO_OK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18, '#4ade80', 2.2);
+var ICO_DOT = '<span class="dot"></span>';
 var ICO_CHK = svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3l5-6"/>', 22, '#4ade80', 2);
-var ICO_Q = svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17v.01"/>', 22, '#f5a524', 2);
-var ICO_LIKE = svg('<circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8"/>', 22, '#f5a524', 2);
+var ICO_Q = '<span class="bq">?</span>';
+var ICO_LIKE = '<span class="bq">!</span>';
 var ICO_DOWN = svg('<path d="M6 9l6 6l6-6"/>', 18, '#a3acc2');
 var ICO_UP = svg('<path d="M6 15l6-6l6 6"/>', 18, '#a3acc2');
 var ICO_REF = svg('<path d="M20 11a8 8 0 0 0-14.5-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 20v-5h-5"/>', 20);
@@ -299,13 +300,13 @@ function planRow(i, s, cur) {
   var isOpen = openMap[i] !== undefined ? openMap[i] : (i === cur);
   var w = el('div', { class: 'pl' + (s.done ? ' done' : '') + (i === cur ? ' cur' : '') });
   var num = el('span', { class: 'n' }); if (s.done) num.innerHTML = ICO_OK; else num.textContent = String(i + 1);
-  var st = el('span', { class: 'stt' }); st.innerHTML = !p ? ICO_Q : (sure ? ICO_CHK : ICO_LIKE);
+  var st = el('span', { class: 'stt' }); st.innerHTML = !p ? ICO_Q : (sure ? ICO_DOT : ICO_LIKE);
   st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
   var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
   var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; draw(); } }, [
-    num, flagEl(q.country || s.country),
-    el('span', { class: 'nm' }, [el('b', { text: q.name || '(без названия)' }), el('span', { class: 'ct', text: q.city ? ' ' + q.city : '' })]),
-    boxEl(Object.assign({}, p || {}, { act: s.act })), st, ch]);
+    num, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country),
+    el('span', { class: 'nm' }, [el('span', { text: q.name || '(без названия)' }), el('span', { class: 'ct', text: q.city ? ' ' + q.city : '' })]),
+    st, ch]);
   w.appendChild(head);
   if (isOpen) {
     var body = el('div', { class: 'pb' }, detail(q));
@@ -327,17 +328,9 @@ function drawPlan() {
   var cur = curIdx(), done = plan.filter(function (s) { return s.done; }).length;
   $('planHd').textContent = cur < 0 ? 'План рейса · всё выполнено' : 'План рейса · выполнено ' + done + ' из ' + plan.length;
   var res = $('res'); res.replaceChildren();
-  var nNew = 0;
-  plan.forEach(function (s, i) { if (!matchOf(s)) nNew++; res.appendChild(planRow(i, s, cur)); });
-  var b = $('addNew');
-  if (nNew) { b.style.display = 'flex'; b.textContent = 'Добавить все новые в базу (' + nNew + ')'; } else b.style.display = 'none';
+  plan.forEach(function (s, i) { res.appendChild(planRow(i, s, cur)); });
   $('clrPlan').textContent = clrArmed ? 'Нажми ещё раз, чтобы очистить' : 'Очистить план';
 }
-$('addNew').onclick = async function () {
-  var list = plan.filter(function (s) { return !matchOf(s); });
-  if (!list.length) return;
-  addToBase(list); draw(); await sync(); savedMsg(ops.length ? 'queued' : 'cloud');
-};
 $('clrPlan').onclick = function () {
   if (!clrArmed) { clrArmed = true; drawPlan(); setTimeout(function () { clrArmed = false; drawPlan(); }, 4000); return; }
   clrArmed = false; plan = []; openMap = {}; savePlan(); say('План очищен.'); draw();
@@ -396,9 +389,9 @@ function baseRow(p) {
   var w = el('div', { class: 'pl' });
   var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
   w.appendChild(el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openBase[p.id] = !isOpen; drawBase(); } }, [
-    flagEl(p.country),
-    el('span', { class: 'nm' }, [el('b', { text: p.name || '(без названия)' }), el('span', { class: 'ct', text: p.city ? ' ' + p.city : '' })]),
-    pending[p.id] ? el('span', { class: 'tag new', text: 'не отправлено' }) : null, boxEl(p), ch]));
+    boxEl(p), flagEl(p.country),
+    el('span', { class: 'nm' }, [el('span', { text: p.name || '(без названия)' }), el('span', { class: 'ct', text: p.city ? ' ' + p.city : '' })]),
+    pending[p.id] ? el('span', { class: 'tag new', text: 'не отправлено' }) : null, ch]));
   if (isOpen) {
     var b = el('div', { class: 'pb' }, detail(p));
     b.appendChild(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p); } }));
@@ -407,27 +400,31 @@ function baseRow(p) {
   return w;
 }
 function drawBase() {
-  $('baseCnt').textContent = pts.length + ' точек';
-  $('baseBody').style.display = baseOpen ? '' : 'none';
-  $('baseChv').innerHTML = baseOpen ? ICO_UP : ICO_DOWN;
-  if (!baseOpen) return;
+  $('baseScr').style.display = baseOpen ? 'block' : 'none';
+  if (!baseOpen) { if (!$('ov').style.display || $('ov').style.display === 'none') document.body.style.overflow = ''; return; }
+  document.body.style.overflow = 'hidden';
   var qv = flat($('q').value), box = $('base'); box.replaceChildren();
   var list = pts.filter(function (p) { return flat(p.name + p.city + p.zip + p.street + p.country).indexOf(qv) >= 0; }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
   list.slice(0, baseLim).forEach(function (p) { box.appendChild(baseRow(p)); });
   if (!list.length) box.appendChild(el('div', { class: 'msg', text: pts.length ? 'Ничего не найдено.' : 'База пуста.' }));
   var more = $('more'); more.style.display = list.length > baseLim ? 'flex' : 'none'; more.textContent = 'Показать ещё (' + (list.length - baseLim) + ')';
 }
-function draw() { $('cnt').textContent = 'в базе: ' + pts.length; drawPlan(); drawBase(); }
-$('baseHd').onclick = function () { baseOpen = !baseOpen; drawBase(); };
+function draw() { $('baseN').textContent = pts.length; $('baseT').textContent = pts.length + ' точек'; drawPlan(); drawBase(); }
+function openBaseScr() { if (baseOpen) return; baseOpen = true; try { history.pushState({ pb: 1 }, ''); } catch (e) {} drawBase(); }
+function closeBaseScr() { baseOpen = false; drawBase(); }
+window.addEventListener('popstate', function () { if (baseOpen) { closeSheet(); closeBaseScr(); } });
+$('baseBtn').onclick = openBaseScr;
+$('baseBack').onclick = function () { if (history.state && history.state.pb) history.back(); else closeBaseScr(); };
+$('back').onclick = function (e) { e.preventDefault(); if (history.length > 1) history.back(); else location.href = '../index.html'; };
 $('q').oninput = function () { baseLim = 60; drawBase(); };
 $('more').onclick = function () { baseLim += 60; drawBase(); };
 $('sync').onclick = async function () { say('Обновляю базу…'); var ok = await sync(); say(ok ? 'База обновлена: ' + pts.length + ' точек.' : 'Не получилось обновить: ' + lastErr + (ops.length ? ' Правки ждут отправки.' : '')); };
 $('pend').onclick = $('sync').onclick;
-$('addOne').onclick = function () { baseOpen = true; drawBase(); edit({ country: 'DE' }); };
+$('addOne').onclick = function () { edit({ country: 'DE' }); };
 
 /* ---------- правка (только в базе) ---------- */
 function coord(s) { var m = String(s || '').match(/(-?\d{1,2}\.\d{3,})[^\d-]+(-?\d{1,3}\.\d{3,})/); return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? m[1] + ', ' + m[2] : ''; }
-function closeSheet() { $('ov').style.display = 'none'; document.body.style.overflow = ''; $('sheet').replaceChildren(); }
+function closeSheet() { $('ov').style.display = 'none'; document.body.style.overflow = baseOpen ? 'hidden' : ''; $('sheet').replaceChildren(); }
 function edit(p) {
   if (!ready) { say('Подожди, база ещё не загрузилась.'); return; }
   var f = {};

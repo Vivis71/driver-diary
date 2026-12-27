@@ -59,14 +59,24 @@
 .tag{font-family:inherit}
 #sync.spin svg{animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.ph .nm{font-weight:400}
+.pbtn{font-weight:500}
+.co b{font-weight:400;font-size:15px}
+.dot{width:9px;height:9px;border-radius:50%;background:#4ade80;margin:0 3px}
+.g3>*{min-width:0}
+.bq{width:16px;height:16px;border-radius:50%;border:1.5px solid #f5a524;color:#f5a524;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1;box-sizing:border-box;padding:0;margin:0;background:transparent}
+.ph{gap:7px;padding:7px 8px}
+.ph .n{width:20px;height:20px;font-size:11px;font-weight:400}
+.ph .nm{font-size:13.5px}
+#planHd{font-weight:400;font-size:12px;color:#a3acc2}
 </style>
 </head>
 <body>
 <div class="app">
 
   <div class="card row">
-    <span style="display:flex;align-items:center;gap:12px"><a class="back" href="../index.html" aria-label="Назад">←</a><span class="title">Мои точки</span></span>
-    <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><button class="tag new" id="pend" style="display:none;border:0;cursor:pointer"></button><span class="mut" id="cnt">в базе: 0</span></span>
+    <span style="display:flex;align-items:center;gap:12px"><a class="back" id="back" href="../index.html" aria-label="Назад">←</a><span class="title">Мои точки</span></span>
+    <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><button class="tag new" id="pend" style="display:none;border:0;cursor:pointer"></button><button class="pbtn sm" id="baseBtn" aria-label="База точек" style="padding:3px 10px;min-height:32px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg><span id="baseN">0</span></button></span>
   </div>
 
   <div class="card">
@@ -85,21 +95,25 @@
   <div class="card" id="planCard" style="display:none">
     <b id="planHd">План рейса</b>
     <div id="res"></div>
-    <button class="pbtn acc" id="addNew" style="display:none;margin-top:10px"></button>
     <button class="pbtn" id="clrPlan" style="margin-top:10px">Очистить план</button>
   </div>
 
-  <div class="card">
-    <div class="bh" id="baseHd" role="button" tabindex="0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg><b>База</b><span class="mut" id="baseCnt">0 точек</span><span id="baseChv" style="margin-left:auto;display:flex"></span></div>
-    <div id="baseBody" style="display:none">
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="pbtn sm" id="sync" aria-label="Обновить базу" title="Обновить базу" style="padding:4px 10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 20v-5h-5"/></svg></button><span class="mut" id="syncSt" style="flex:1;font-size:12px"></span><button class="pbtn sm" id="addOne">+ Точка</button></div>
+</div>
+
+<div id="baseScr" style="display:none;position:fixed;inset:0;z-index:40;background:#1b1f2e;color:#e8ebf5;overflow:auto">
+  <div class="app">
+    <div class="card row">
+      <span style="display:flex;align-items:center;gap:12px"><a class="back" id="baseBack" href="#" aria-label="Назад к плану" onclick="return false">←</a><span class="title">База</span><span class="mut" id="baseT" style="font-size:12px"></span></span>
+      <button class="pbtn sm" id="sync" aria-label="Обновить базу" title="Обновить базу" style="margin-left:auto;padding:3px 10px;min-height:32px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 20v-5h-5"/></svg></button>
+    </div>
+    <div class="card">
+      <div class="mut" id="syncSt" style="font-size:11px"></div>
       <input class="q" id="q" type="search" placeholder="Поиск: фирма, город, индекс, адрес">
       <div id="base"></div>
       <button class="pbtn sm" id="more" style="display:none;margin-top:8px;width:100%"></button>
-      <div class="g3" style="margin-top:12px"><button class="pbtn sm" id="exp" style="width:100%">Скачать копию</button><label class="pbtn sm" style="width:100%;margin:0">Загрузить<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+      <div class="g3" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><button class="pbtn sm" id="addOne" style="width:100%">+ Точка</button><button class="pbtn sm" id="exp" style="width:100%">Скачать</button><label class="pbtn sm" style="width:100%;margin:0">Загрузить<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
     </div>
   </div>
-
 </div>
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
