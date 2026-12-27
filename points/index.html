@@ -108,10 +108,11 @@
     </div>
     <div class="card">
       <div class="mut" id="syncSt" style="font-size:11px"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="mut" id="authSt" style="font-size:11px;flex:1"></span><button class="pbtn sm" id="authBtn" style="min-height:28px;padding:2px 10px;font-size:12px">Войти</button></div>
       <input class="q" id="q" type="search" placeholder="Поиск: фирма, город, индекс, адрес">
       <div id="base"></div>
       <button class="pbtn sm" id="more" style="display:none;margin-top:8px;width:100%"></button>
-      <div class="g3" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><button class="pbtn sm" id="addOne" style="width:100%">+ Точка</button><button class="pbtn sm" id="exp" style="width:100%">Скачать</button><label class="pbtn sm" style="width:100%;margin:0">Загрузить<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+      <div class="g3" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><button class="pbtn sm" id="addOne" style="width:100%">+ Точка</button><button class="pbtn sm" id="exp" style="width:100%">Скачать</button><button class="pbtn sm" id="impBtn" style="width:100%">Загрузить</button><input id="imp" type="file" accept=".json,application/json" hidden></div>
     </div>
   </div>
 </div>

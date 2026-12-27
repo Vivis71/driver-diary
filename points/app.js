@@ -9,11 +9,101 @@ var $ = function (id) { return document.getElementById(id); };
 function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
-var cache = { at: '', rows: [] }, ops = [], pts = [], pending = {}, plan = [], ready = false, syncing = false, lastErr = '';
+var cache = { at: '', rows: [] }, ops = [], pts = [], pending = {}, plan = [], ready = false, syncing = false, lastErr = '', lastNote = '';
 var openMap = {}, openBase = {}, baseOpen = false, baseLim = 60, shots = [];
 
-async function sb(method, path, body, prefer) {
+/* ===== Вход (Supabase Auth, ссылка на почту) и права =====
+   В коде НЕТ списка админов. Права (владелец / редактор, можно ли удалять) хранятся в таблице points_roles
+   в Supabase и проверяются сервером (RLS). Здесь они только читаются, чтобы показывать нужные кнопки. */
+var K_AUTH = 'points_auth_v1', K_ME = 'points_me_v1', K_MAIL = 'points_mail_v1';
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+var session = lsGet(K_AUTH, null);
+var me = lsGet(K_ME, { role: '', edit: false, del: false });
+function b64j(t) { try { t = t.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(t)))); } catch (e) { return null; } }
+function sessUser() { var p = session && session.access && b64j(session.access.split('.')[1] || ''); return p && p.sub ? { id: p.sub, email: p.email || '' } : null; }
+function canEdit() { return !!(session && me.edit); }
+function canDel() { return !!(session && me.del); }
+function dropSession() { session = null; lsDel(K_AUTH); me = { role: '', edit: false, del: false }; lsDel(K_ME); }
+function nowS() { return Math.floor(Date.now() / 1000); }
+var refreshing = null;
+function refreshSession() {
+  if (!session || !session.refresh) return Promise.resolve(false);
+  if (refreshing) return refreshing;
+  refreshing = (async function () {
+    try {
+      var r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (r.ok && d.access_token) { session = { access: d.access_token, refresh: d.refresh_token || session.refresh, exp: nowS() + (d.expires_in || 3600) }; lsSet(K_AUTH, session); return true; }
+      if (r.status >= 400 && r.status < 500) dropSession();
+      return false;
+    } catch (e) { return false; }
+  })().then(function (v) { refreshing = null; return v; });
+  return refreshing;
+}
+/* вход по ссылке из письма: токены приходят в адресе после # */
+var authNote = '';
+function takeHash() {
+  var h = location.hash || '';
+  if (h.indexOf('access_token=') < 0 && h.indexOf('error') < 0) return;
+  var q = new URLSearchParams(h.replace(/^#/, ''));
+  if (q.get('access_token')) {
+    session = { access: q.get('access_token'), refresh: q.get('refresh_token') || '', exp: nowS() + (+q.get('expires_in') || 3600) };
+    lsSet(K_AUTH, session); authNote = 'Вход выполнен.';
+  } else if (q.get('error_description') || q.get('error')) authNote = 'Ссылка не сработала: ' + (q.get('error_description') || q.get('error')).replace(/\+/g, ' ') + ' Запроси новую.';
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+takeHash();
+async function loadMe() {
+  var u = sessUser();
+  if (!u) { me = { role: '', edit: false, del: false }; lsSet(K_ME, me); authUi(); return; }
+  try {
+    var rows = await sb('GET', 'points_roles?select=role,can_edit,can_delete&user_id=eq.' + encodeURIComponent(u.id));
+    var r = Array.isArray(rows) && rows[0];
+    me = r ? { role: r.role, edit: r.role === 'owner' || !!r.can_edit, del: r.role === 'owner' || !!r.can_delete } : { role: '', edit: false, del: false };
+    lsSet(K_ME, me);
+  } catch (e) { if (e.status) { me = { role: '', edit: false, del: false }; lsSet(K_ME, me); } }
+  authUi();
+}
+function authUi() {
+  var st = $('authSt'), b = $('authBtn'); if (!st || !b) return;
+  var u = sessUser();
+  if (!u) { st.textContent = 'Вход не выполнен. Править и удалять могут только редакторы.'; b.textContent = 'Войти'; return; }
+  st.textContent = (u.email || 'Вход выполнен') + ' · ' + (me.role === 'owner' ? 'владелец' : me.role === 'editor' ? ('редактор' + (me.del ? ', может удалять' : '')) : 'нет прав на правку');
+  b.textContent = 'Выйти';
+}
+function requireEdit(fn) {
+  if (!sessUser()) { loginSheet(); return; }
+  if (!canEdit()) { say('Нет прав на правку. Права выдаёт владелец.'); return; }
+  fn();
+}
+function loginSheet() {
+  var inp = el('input', { type: 'email', placeholder: 'Почта', autocomplete: 'email', inputmode: 'email' }); inp.value = lsGet(K_MAIL, '') || '';
+  var err = el('div', { class: 'err', role: 'alert' }), info = el('div', { class: 'msg' });
+  var send = el('button', { class: 'pbtn acc', text: 'Отправить ссылку', onclick: async function () {
+    var mail = inp.value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { err.textContent = 'Впиши почту целиком.'; return; }
+    err.textContent = ''; send.disabled = true; send.textContent = 'Отправляю…'; lsSet(K_MAIL, mail);
+    try {
+      var r = await fetch(SB_URL + '/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, create_user: false }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(r.status === 429 ? 'Слишком часто. Подожди минуту и попробуй снова.' : (d.msg || d.message || d.error_description || 'Ошибка ' + r.status) + (r.status === 422 || r.status === 400 ? ' (возможно, эта почта не приглашена)' : ''));
+      info.textContent = 'Ссылка отправлена на ' + mail + '. Открой письмо на этом телефоне и нажми ссылку.'; send.textContent = 'Отправить ещё раз';
+    } catch (e) { err.textContent = e.message === 'Failed to fetch' ? 'Нет связи.' : e.message; send.textContent = 'Отправить ссылку'; }
+    send.disabled = false;
+  } });
+  $('sheet').replaceChildren(el('b', { text: 'Вход для редакторов' }), el('div', { class: 'mut', style: 'font-size:12px', text: 'Пришлём ссылку на почту. Править точки могут только те, кому владелец выдал права.' }),
+    el('label', {}, [document.createTextNode('Почта'), inp]), err, info, el('div', { class: 'g3' }, [send, el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]));
+  $('ov').style.display = 'flex'; document.body.style.overflow = 'hidden';
+}
+async function logout() {
+  try { if (session) await fetch(SB_URL + '/auth/v1/logout', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + session.access } }); } catch (e) {}
+  dropSession(); authUi(); draw(); say('Вы вышли.');
+}
+
+async function sb(method, path, body, prefer, retried) {
   var h = { apikey: SB_KEY };
+  if (session && session.exp - nowS() < 60) await refreshSession();
+  if (session) h.Authorization = 'Bearer ' + session.access;
   if (body !== undefined) h['Content-Type'] = 'application/json';
   if (prefer) h.Prefer = prefer;
   var r;
@@ -21,9 +111,11 @@ async function sb(method, path, body, prefer) {
   catch (e) { throw new Error('Нет связи с облачной базой.'); }
   var txt = await r.text(), data = null;
   try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+  if (r.status === 401 && session && !retried && await refreshSession()) return sb(method, path, body, prefer, true);
   if (!r.ok) {
     var m = data && (data.message || data.hint || data.error_description) || '';
-    throw new Error((r.status === 401 || r.status === 403 ? 'Нет прав на это действие в облачной базе' : 'Облачная база вернула ошибку ' + r.status) + (m ? ' (' + m + ')' : '') + '.');
+    var er = new Error((r.status === 401 || r.status === 403 ? 'Нет прав на это действие в облачной базе' : 'Облачная база вернула ошибку ' + r.status) + (m ? ' (' + m + ')' : '') + '.');
+    er.status = r.status; er.code = data && data.code; throw er;
   }
   return data;
 }
@@ -73,40 +165,61 @@ function fmtAt(iso) {
 }
 function syncUi() {
   var st = $('syncSt'), pe = $('pend'), b = $('sync');
-  if (st) st.textContent = 'База обновлена: ' + fmtAt(cache.at) + (ops.length ? ' · ждёт отправки: ' + ops.length : '') + (lastErr ? ' · ' + lastErr : '');
+  if (st) st.textContent = 'База обновлена: ' + fmtAt(cache.at) + (ops.length ? ' · ждёт отправки: ' + ops.length : '') + (lastErr ? ' · ' + lastErr : '') + (lastNote ? ' · ' + lastNote : '');
   if (pe) { pe.style.display = ops.length ? 'inline-flex' : 'none'; pe.textContent = 'ждёт отправки: ' + ops.length; }
   if (b) b.classList.toggle('spin', syncing);
 }
 /* сначала отправляем накопленное, потом скачиваем свежую базу */
 async function sync() {
   if (syncing) return false;
-  syncing = true; lastErr = ''; syncUi();
+  syncing = true; lastErr = ''; lastNote = ''; syncUi();
+  var notes = [];
+  function denied(e) { return e && (e.status === 401 || e.status === 403 || /row-level security|permission denied/i.test(e.message || '')); }
   try {
-    while (ops.length) {
-      var o = ops[0], rows;
-      if (o.type === 'ins') {
-        var batch = [];
-        for (var i = 0; i < ops.length && ops[i].type === 'ins' && batch.length < 100; i++) batch.push(ops[i]);
-        rows = await sb('POST', 'points?on_conflict=id', batch.map(function (b) { return toRow(b.rec); }), 'resolution=merge-duplicates,return=representation');
-        if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error('Сервер подтвердил не все записи.');
-        ops.splice(0, batch.length);
-      } else {
+    if (session) await loadMe();
+    var ed = canEdit();
+    /* 1. новые точки: могут все. Редактор может и дописывать существующие, остальные только новые */
+    var ins = ops.filter(function (o) { return o.type === 'ins'; });
+    for (var i = 0; i < ins.length; i += 100) {
+      var batch = ins.slice(i, i + 100);
+      var rows = await sb('POST', 'points?on_conflict=id', batch.map(function (b) { return toRow(b.rec); }), (ed ? 'resolution=merge-duplicates' : 'resolution=ignore-duplicates') + ',return=representation');
+      if (!Array.isArray(rows)) throw new Error('Сервер подтвердил не все записи.');
+      if (ed && rows.length !== batch.length) throw new Error('Сервер подтвердил не все записи.');
+      if (rows.length < batch.length) notes.push('часть точек уже есть в базе и не изменена: менять существующие могут только редакторы');
+      ops = ops.filter(function (o) { return batch.indexOf(o) < 0; }); lsSet(K_OPS, ops);
+    }
+    /* 2. изменения существующих точек */
+    var upds = ops.filter(function (o) { return o.type === 'upd'; }), waiting = 0;
+    for (var k = 0; k < upds.length; k++) {
+      var o = upds[k], done = false;
+      if (o.quiet) {                       /* автозначки загрузки/выгрузки: для всех через функцию, дата не меняется */
+        try { await sb('POST', 'rpc/mark_point_kind', { p_id: o.id, p_l: !!o.patch.l, p_u: !!o.patch.u }); done = true; }
+        catch (e) {
+          if (e.status && e.status !== 404 && !denied(e)) throw e;
+          if (!e.status) throw e;
+          if (!ed) done = true;            /* функции нет, прав нет: значок просто не ставим */
+        }
+      }
+      if (!done) {
+        if (!ed) { waiting++; continue; }  /* правка ждёт входа редактора */
         var patch = Object.assign({}, o.patch, o.quiet ? {} : { updated_at: new Date().toISOString() });
-        rows = await sb('PATCH', 'points?id=eq.' + encodeURIComponent(o.id), patch, 'return=representation');
-        if (!Array.isArray(rows) || !rows.length) {
+        var rr = await sb('PATCH', 'points?id=eq.' + encodeURIComponent(o.id), patch, 'return=representation');
+        if (!Array.isArray(rr) || !rr.length) {
           var full = pts.find(function (p) { return p.id === o.id; });
           if (full) {
-            rows = await sb('POST', 'points?on_conflict=id', [toRow(full)], 'resolution=merge-duplicates,return=representation');
-            if (!Array.isArray(rows) || !rows.length) throw new Error('Сервер не подтвердил запись.');
+            try { rr = await sb('POST', 'points?on_conflict=id', [toRow(full)], 'resolution=merge-duplicates,return=representation'); }
+            catch (e2) { if (denied(e2)) { notes.push('правка отклонена сервером: нет прав'); rr = [{}]; } else throw e2; }
+            if (!Array.isArray(rr) || !rr.length) throw new Error('Сервер не подтвердил запись.');
           }
         }
-        ops.shift();
       }
-      lsSet(K_OPS, ops);
+      ops = ops.filter(function (x) { return x !== o; }); lsSet(K_OPS, ops);
     }
+    if (waiting) notes.push('правки ждут входа редактора: ' + waiting);
     cache = { at: new Date().toISOString(), rows: await cloudLoad() };
     lsSet(K_CACHE, cache);
   } catch (e) { lastErr = e.message; }
+  lastNote = notes.filter(function (v, i, a) { return a.indexOf(v) === i; }).join('; ');
   syncing = false; rebuild(); syncUi(); draw();
   return !lastErr;
 }
@@ -129,10 +242,10 @@ function savedMsg(r) {
 }
 function setReady(on) {
   ready = on;
-  ['gal', 'cam', 'build', 'addOne', 'imp', 'q'].forEach(function (id) { if ($(id)) $(id).disabled = !on; });
+  ['gal', 'cam', 'build', 'addOne', 'impBtn', 'q'].forEach(function (id) { if ($(id)) $(id).disabled = !on; });
   [].forEach.call(document.querySelectorAll('label.pbtn[data-need]'), function (l) { l.style.opacity = on ? '' : '.45'; l.style.pointerEvents = on ? '' : 'none'; });
 }
-function say(t) { $('msg').textContent = t; }
+function say(t) { $('msg').textContent = (authNote ? authNote + ' ' : '') + t; authNote = ''; }
 function esc(s) { return String(s == null ? '' : s); }
 function el(t, a, kids) {
   var e = document.createElement(t); a = a || {};
@@ -394,7 +507,7 @@ function baseRow(p) {
     pending[p.id] ? el('span', { class: 'tag new', text: 'не отправлено' }) : null, ch]));
   if (isOpen) {
     var b = el('div', { class: 'pb' }, detail(p));
-    b.appendChild(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p); } }));
+    b.appendChild(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { requireEdit(function () { edit(p); }); } }));
     w.appendChild(b);
   }
   return w;
@@ -456,7 +569,7 @@ function edit(p) {
         closeSheet(); if (r === 'same') say('Без изменений.'); else savedMsg(r);
       } }),
       el('button', { class: 'pbtn', text: 'Отмена', onclick: closeSheet })]),
-    p.id ? el('button', { class: 'pbtn red', text: 'Удалить точку', onclick: async function (e) {
+    p.id && canDel() ? el('button', { class: 'pbtn red', text: 'Удалить точку', onclick: async function (e) {
       var btn = e.currentTarget;
       if (!armed) { armed = true; btn.textContent = 'Нажми ещё раз, чтобы удалить'; return; }
       btn.disabled = true; err.textContent = '';
@@ -476,8 +589,10 @@ $('exp').onclick = function () {
   var a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(pts, null, 1)], { type: 'application/json' })), download: 'moi-tochki.json' });
   document.body.appendChild(a); a.click(); a.remove(); say('Файл скачан.');
 };
+$('impBtn').onclick = function () { requireEdit(function () { $('imp').click(); }); };
+$('authBtn').onclick = function () { if (sessUser()) logout(); else loginSheet(); };
 $('imp').onchange = async function (e) {
-  var fl = e.target.files[0]; e.target.value = ''; if (!fl || !ready) return;
+  var fl = e.target.files[0]; e.target.value = ''; if (!fl || !ready || !canEdit()) return;
   try {
     var a = JSON.parse(await fl.text()), n = 0, seen = {};
     if (!Array.isArray(a)) throw new Error('bad');
@@ -499,7 +614,7 @@ async function init() {
   if (retryBtn) { retryBtn.remove(); retryBtn = null; }
   cache = lsGet(K_CACHE, { at: '', rows: [] }); ops = lsGet(K_OPS, []); plan = lsGet(K_PLAN, []);
   if (!Array.isArray(ops)) ops = []; if (!Array.isArray(plan)) plan = [];
-  rebuild(); draw(); syncUi(); shotsUpd();
+  rebuild(); draw(); syncUi(); shotsUpd(); authUi();
   if (cache.at) {
     setReady(true); say('База на телефоне: ' + pts.length + ' точек. Обновляю…');
     var ok = await sync();
