@@ -447,7 +447,7 @@ function dateLine(q) {
 function detail(q, noAddr) {
   var k = [
     noAddr ? null : el('div', { class: 'ad' }, [el('span', { class: 'a', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]),
-    coRow('Заезд', q.gate), coRow('Рампа', q.ramp)
+    coRow('Заезд', q.gate), coRow('Рампа / офис', q.ramp)
   ];
   if (q.notes) k.push(el('div', { class: 'nt', text: q.notes }));
   k.push(dateLine(q));
@@ -558,9 +558,9 @@ function baseRow(p) {
   var w = el('div', { class: 'pl' });
   var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
   w.appendChild(el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openBase[p.id] = !isOpen; drawBase(); } }, [
-    boxEl(p), flagEl(p.country),
-    el('span', { class: 'nm' }, [el('span', { text: p.name || '(без названия)' }), el('span', { class: 'ct', text: p.city ? ' ' + p.city : '' })]),
-    pending[p.id] ? el('span', { class: 'tag new', text: 'не отправлено' }) : null, ch]));
+    el('div', { class: 'ph1' }, [boxEl(p), flagEl(p.country), el('span', { class: 'cty', text: p.city || '' }), el('span', { class: 'sp' }),
+      pending[p.id] ? el('span', { class: 'tag new', text: 'не отправлено' }) : null, ch]),
+    el('div', { class: 'nm', text: p.name || '(без названия)' })]));
   if (isOpen) {
     var b = el('div', { class: 'pb' }, detail(p));
     b.appendChild(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { requireEdit(function () { edit(p); }); } }));
@@ -612,7 +612,7 @@ function edit(p) {
     inp('name', 'Фирма'), inp('street', 'Улица и дом'),
     el('div', { class: 'g2' }, [inp('zip', 'Индекс'), inp('city', 'Город')]),
     inp('country', 'Страна (DE, NL, BE, LU…)'),
-    inp('gate', 'Координаты заезда', '49.90796, 8.49559'), inp('ramp', 'Координаты рампы', 'если отличается'),
+    inp('gate', 'Координаты заезда', '49.90796, 8.49559'), inp('ramp', 'Координаты рампы или офиса', 'что это, напиши в заметке'),
     kinds, el('label', {}, [document.createTextNode('Заметка'), notes]), err,
     el('div', { class: 'g3' }, [
       el('button', { class: 'pbtn acc', text: 'Сохранить', onclick: async function (e) {
