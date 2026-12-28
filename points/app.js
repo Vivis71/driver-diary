@@ -10,7 +10,7 @@ function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
 var cache = { at: '', rows: [] }, ops = [], pts = [], pending = {}, plan = [], ready = false, syncing = false, lastErr = '', lastNote = '';
-var openMap = {}, openBase = {}, baseOpen = false, baseLim = 60, shots = [];
+var sel = -1, openMap = {}, openBase = {}, baseOpen = false, baseLim = 60, shots = [];
 
 /* ===== Вход (Supabase Auth, ссылка на почту) и права =====
    В коде НЕТ списка админов. Права (владелец / редактор, можно ли удалять) хранятся в таблице points_roles
@@ -461,12 +461,12 @@ function matchOf(s) { return findPoint(s); }
 function planRow(i, s, cur) {
   var m = matchOf(s), p = m && m.p, sure = m && m.sure, q = p || s;
   var isOpen = openMap[i] !== undefined ? openMap[i] : (i === cur);
-  var w = el('div', { class: 'pl' + (s.done ? ' done' : '') + (i === cur ? ' cur' : '') });
+  var w = el('div', { class: 'pl' + (s.done ? ' done' : '') + (i === ((sel >= 0 && sel < plan.length) ? sel : cur) ? ' cur' : '') });
   var num = el('span', { class: 'n' }); if (s.done) num.innerHTML = ICO_OK; else num.textContent = String(i + 1);
   var st = el('span', { class: 'stt' }); st.innerHTML = !p ? ICO_Q : (sure ? ICO_DOT : ICO_LIKE);
   st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
   var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
-  var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; draw(); } }, [
+  var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; sel = openMap[i] ? i : (sel === i ? -1 : sel); draw(); } }, [
     el('div', { class: 'ph1' }, [num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country), el('span', { class: 'sp' }), st, ch]),
     el('div', { class: 'nm', text: q.name || '(без названия)' }),
     addr(q) ? el('div', { class: 'sbw' }, [el('div', { class: 'sb', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]) : null]);
@@ -483,13 +483,13 @@ function planRow(i, s, cur) {
     function mv(d) {
       var j = i + d; if (j < 0 || j >= plan.length) return;
       var t = plan[i]; plan[i] = plan[j]; plan[j] = t; savePlan();
-      openMap = {}; openMap[j] = true; draw();
+      openMap = {}; openMap[j] = true; sel = j; draw();
       var rows = $('res').children; if (rows[j] && rows[j].scrollIntoView) rows[j].scrollIntoView({ block: 'nearest' });
     }
     var up = el('button', { class: 'pbtn sm mvb', title: 'Поднять выше', 'aria-label': 'Поднять выше', onclick: function () { mv(-1); } }), dn = el('button', { class: 'pbtn sm mvb', title: 'Опустить ниже', 'aria-label': 'Опустить ниже', onclick: function () { mv(1); } });
     up.innerHTML = ICO_UP; dn.innerHTML = ICO_DOWN; up.disabled = i === 0; dn.disabled = i === plan.length - 1;
     if (left) left.classList.add('xs');
-    body.appendChild(el('div', { class: 'pact' }, [left, el('span', { class: 'sp' }), up, dn, el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; draw(); } })]));
+    body.appendChild(el('div', { class: 'pact' }, [left, el('span', { class: 'sp' }), up, dn, el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; sel = -1; draw(); } })]));
     w.appendChild(body);
   }
   return w;
@@ -506,7 +506,7 @@ function drawPlan() {
 }
 $('clrPlan').onclick = function () {
   if (!clrArmed) { clrArmed = true; drawPlan(); setTimeout(function () { clrArmed = false; drawPlan(); }, 4000); return; }
-  clrArmed = false; plan = []; openMap = {}; savePlan(); say('План очищен.'); draw();
+  clrArmed = false; plan = []; openMap = {}; sel = -1; savePlan(); say('План очищен.'); draw();
 };
 
 /* ---------- создание плана из снимков ---------- */
