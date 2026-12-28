@@ -655,8 +655,7 @@ function renderShiftInfo() {
             const d = (typeof restDaily === 'function') ? restDaily() : null;
             if (d && d.open) {
                 const col = d.lvl === 'rd' ? '#f87171' : d.lvl === 'am' ? '#f5a524' : '#8ab4ff';
-                const sameDay = jD(d.eff) === jD(d.now);
-                lim = `Закрыть не позднее: <span style="color:#cfd4e6;">${sameDay ? '' : JWD[new Date(d.eff).getDay()] + ' '}</span><span style="color:${col};">${jT(d.eff)}</span>`;
+                lim = `Закрыть не позднее: <span style="color:#cfd4e6;">${jD(d.eff)}</span> <span style="color:${col};">${jT(d.eff)}</span>`;
             }
         } catch (e) {}
         shiftEndInfo.innerHTML = lim || 'Смена закончена: —';
