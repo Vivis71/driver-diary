@@ -461,7 +461,7 @@ function matchOf(s) { return findPoint(s); }
 function planRow(i, s, cur) {
   var m = matchOf(s), p = m && m.p, sure = m && m.sure, q = p || s;
   var isOpen = openMap[i] !== undefined ? openMap[i] : (i === cur);
-  var w = el('div', { class: 'pl' + (s.done ? ' done' : '') + (i === ((sel >= 0 && sel < plan.length) ? sel : cur) ? ' cur' : '') });
+  var w = el('div', { class: 'pl' + (s.done ? ' done' : '') + (i === cur ? ' cur' : '') + (i === sel ? ' sel' : '') });
   var num = el('span', { class: 'n' }); if (s.done) num.innerHTML = ICO_OK; else num.textContent = String(i + 1);
   var st = el('span', { class: 'stt' }); st.innerHTML = !p ? ICO_Q : (sure ? ICO_DOT : ICO_LIKE);
   st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
@@ -473,13 +473,14 @@ function planRow(i, s, cur) {
   w.appendChild(head);
   if (isOpen) {
     var body = el('div', { class: 'pb' }, detail(q, true));
-    var left = null;
+    var left = [];
     if (p && !sure) {
       body.appendChild(el('div', { class: 'warn', text: 'На скриншоте: ' + [s.name, addr(s)].filter(Boolean).join(', ') }));
-      left = el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; savePlan(); draw(); } });
+      left.push(el('button', { class: 'pbtn sm', text: 'Это другая точка', onclick: function () { s.forceNew = true; savePlan(); draw(); } }));
     }
-    if (!p) left = el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
-      edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } });
+    if (p && canEdit()) left.push(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p); } }));
+    if (!p) left.push(el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
+      edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } }));
     function mv(d) {
       var j = i + d; if (j < 0 || j >= plan.length) return;
       var t = plan[i]; plan[i] = plan[j]; plan[j] = t; savePlan();
@@ -488,8 +489,8 @@ function planRow(i, s, cur) {
     }
     var up = el('button', { class: 'pbtn sm mvb', title: 'Поднять выше', 'aria-label': 'Поднять выше', onclick: function () { mv(-1); } }), dn = el('button', { class: 'pbtn sm mvb', title: 'Опустить ниже', 'aria-label': 'Опустить ниже', onclick: function () { mv(1); } });
     up.innerHTML = ICO_UP; dn.innerHTML = ICO_DOWN; up.disabled = i === 0; dn.disabled = i === plan.length - 1;
-    if (left) left.classList.add('xs');
-    body.appendChild(el('div', { class: 'pact' }, [left, el('span', { class: 'sp' }), up, dn, el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; sel = -1; draw(); } })]));
+    left.forEach(function (b) { b.classList.add('xs'); });
+    body.appendChild(el('div', { class: 'pact' }, left.concat([el('span', { class: 'sp' }), up, dn, el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; sel = -1; draw(); } })])));
     w.appendChild(body);
   }
   return w;
