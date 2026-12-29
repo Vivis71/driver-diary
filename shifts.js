@@ -362,7 +362,7 @@ function renderJournal() {
         // граница недель: конец прошлой = начало следующей; у последней — конец последней смены, если каденция закончилась
         const nxw = weeks[wi + 1];
         const lastEnd = weekLastClosedEnd(w);
-        const endMs = (nxw || w.end || (isCur && weekClosedByCadence(w) === true)) ? (lastEnd !== null ? lastEnd : (nxw ? parseDT(nxw.start) : (w.end ? parseDT(w.end) : null))) : null;
+        const endMs = (nxw || w.end || (isCur && cadenceOver(w) === true)) ? (lastEnd !== null ? lastEnd : (nxw ? parseDT(nxw.start) : (w.end ? parseDT(w.end) : null))) : null;
         const dt = ms => `${JWD[new Date(ms).getDay()]} ${jD(ms)} <span style="font-weight:400;font-size:11px;color:var(--mut);">(${jT(ms)})</span>`;
         const sMs = parseDT(w.start);
         const headTxt = (sMs !== null ? dt(sMs) : '') + (endMs !== null ? ' → ' + dt(endMs) : ' →');
@@ -413,7 +413,7 @@ function renderJournal() {
             const dd = (pe !== null && a !== null && a > pe) ? Math.max(1, Math.round((a - pe) / 86400000)) : null;
             h += `<div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:#9fb4ff;font-size:13px;font-weight:700;"><span style="flex:1;height:1px;background:rgba(122,162,255,.45);"></span><span>Дома${dd ? ' · ' + dd + ' дн.' : ''}</span><span style="flex:1;height:1px;background:rgba(122,162,255,.45);"></span></div>`;
         }
-        const txt = 'Вахта ' + cntY[y] + ' · ' + (isLast && !l.end && weekClosedByCadence(l) !== true ? 'с ' + (a !== null ? ds(a) : '') + ' · идёт' : (a !== null ? ds(a) : '') + (e !== null ? ' – ' + ds(e) : ''));
+        const txt = 'Вахта ' + cntY[y] + ' · ' + (isLast && !l.end && cadenceOver(l) !== true ? 'с ' + (a !== null ? ds(a) : '') + ' · идёт' : (a !== null ? ds(a) : '') + (e !== null ? ' – ' + ds(e) : ''));
         const prG = npg ? `<span style="color:${PR_COL};display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${npg}×${J_PRINT}</span>` : '';
         const badge = prG + (nn ? `<span style="color:var(--vac);display:inline-flex;align-items:center;gap:2px;font-weight:600;font-size:12px;margin-right:8px;">${nn}×${J_MOON}</span>` : '');
         h += `<div style="border:1px solid var(--line-solid);border-radius:14px;padding-bottom:${open ? 8 : 0}px;background:var(--card);"><div onclick="gToggle(${gi})" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:13px 13px 0 0;background:${isLast ? 'rgba(245,165,36,.14)' : 'rgba(201,207,223,.07)'};font-size:14px;font-weight:700;color:${isLast ? 'var(--acc)' : 'var(--txt)'};"><span>${txt}</span><span style="display:flex;align-items:center;">${badge}<span style="font-size:15px;">${open ? '&#9662;' : '&#9656;'}</span></span></div>`;
