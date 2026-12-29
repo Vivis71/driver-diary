@@ -333,6 +333,7 @@ function findPoint(s) {
 /* ---------- распознавание ---------- */
 function clean(l) { return l.replace(/[|_~«»“”"]+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim(); }
 var reDT = /(\d{1,2})\s*[\/|\\]\s*(\d{1,2})\s+(\d{1,2})\s*[:.]\s*(\d{2})(?!\d)/;
+var reD = /(?:^|[^\d])(\d{1,2})\s*[\/|\\]\s*(\d{1,2})(?![\d:.\/])/;
 function fixZip(l) {
   var m = l.match(/^([0-9OoIlS]{5})(\s+\p{L}.*)$/u);
   if (!m || (m[1].match(/\d/g) || []).length < 3) return l;
@@ -348,7 +349,7 @@ function parse(text) {
     var street = L[i - 1], name = i >= 2 ? L[i - 2] : '';
     if (/^(tel|trip|venster|fax)/i.test(street) || !/\p{L}/u.test(street)) continue;
     if (/^(trip|tel|venster)/i.test(name) || reDE.test(name)) name = '';
-    var city = m[2].trim(), cc = (L[i + 1] || '').match(/^([A-Z]{2})$/), ccode = cc ? cc[1] : '';
+    var city = m[2].trim(), cc = (L[i + 1] || '').match(/^(?:\S{1,2}\s+)?([A-Z]{2})$/), ccode = cc ? cc[1] : '';
     var cm = city.match(/^(.*\S)\s+(DE|NL|BE|LU|AT|PL|FR|IT|DK|CH|CZ)$/);
     if (cm) { city = cm[1]; ccode = cm[2]; }
     var BL = L.slice(prev + 1, i), k = -1, j;
@@ -357,7 +358,12 @@ function parse(text) {
     if (k >= 0) act = /roz\S?adun/i.test(BL[k]) ? 'u' : 'l';
     else for (j = 0; j < BL.length; j++) { if (/(^|\s)los\b/i.test(BL[j])) act = 'u'; else if (/(^|\s)lad\b/i.test(BL[j])) act = 'l'; }
     var dt = '', d;
-    for (j = Math.max(k, 0); j < BL.length && !dt; j++) { d = BL[j].match(reDT); if (d) dt = dd2(d[1]) + '.' + dd2(d[2]) + ' ' + dd2(d[3]) + ':' + d[4]; }
+    for (j = Math.max(k, 0); j < BL.length && !dt; j++) {
+      if (j > Math.max(k, 0) && /^trip/i.test(BL[j])) break;
+      d = BL[j].match(reDT);
+      if (d) dt = dd2(d[1]) + '.' + dd2(d[2]) + ' ' + dd2(d[3]) + ':' + d[4];
+      else if ((d = BL[j].match(reD)) && +d[1] >= 1 && +d[1] <= 31 && +d[2] >= 1 && +d[2] <= 12) dt = dd2(d[1]) + '.' + dd2(d[2]);
+    }
     prev = i;
     out.push({ name: name, street: street, zip: m[1], city: city, country: ccode || (m[1].length === 5 ? 'DE' : ''), act: act, dt: dt });
   }
