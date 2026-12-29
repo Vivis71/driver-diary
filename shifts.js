@@ -85,6 +85,14 @@ function weekClosedByCadence(w) {
     if (last && !last.end) return false;          // смена ещё идёт — неделя не закрыта
     return r.T > r.blk.e;
 }
+// Каденция фактически закончена: по графику она уже прошла, либо сегодня её последний день и все смены закрыты.
+// Нужна только для главного блока статуса; остальная логика недель остаётся на weekClosedByCadence.
+function cadenceOver(w) {
+    const c = weekClosedByCadence(w);
+    if (c !== false) return c;
+    const r = weekBlock(w), last = w && w.shifts && w.shifts[w.shifts.length - 1];
+    return !!(r && last && last.end && r.T >= r.blk.e);
+}
 // Начались ли недели a и b в одной каденции (между ними не было дома). Без графика считаем, что да.
 function sameCadence(a, b) {
     const x = weekBlock(a), y = weekBlock(b);
@@ -589,6 +597,7 @@ function dtc(str, tc) {
     const t = p.pop();
     return `<span style="color:#cfd4e6;">${p.join(' ')}</span> <span style="color:${tc || '#8ab4ff'};">${t}</span>`;
 }
+let cadNextStr = '';
 function renderShiftInfo() {
     ensureWeeks(userProfile);
     syncLegacy(userProfile);
@@ -604,19 +613,20 @@ function renderShiftInfo() {
         endDate.setTime(endDate.getTime() + (144 * 60 * 60 * 1000));
         const endStr = `${String(endDate.getDate()).padStart(2, '0')}.${String(endDate.getMonth() + 1).padStart(2, '0')}.${endDate.getFullYear()} ${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}`;
         const cw = curWeek();
-        const closed = weekClosedByCadence(cw) === true;
+        const closed = cadenceOver(cw) === true;
+        cadNextStr = '';
         if (closed) {
-            let nx = '', cdEnd = '';
+            let cdEnd = '';
             try { const le2 = weekLastClosedEnd(cw); if (le2) cdEnd = ' · ' + noYear(fmtDT(le2)).split(' ')[0]; } catch (e) {}
             try {
                 const tl = window.planTimeline(userProfile.schedule, userProfile.day || 'Суббота');
                 const nb = tl && !tl.empty ? tl.where(tl, tl.T).next : null;
                 if (nb) {
                     const dd = new Date(nb.s * 86400000);
-                    nx = `<span style="display:block;font-size:12px;line-height:1.3;color:var(--mut);padding-bottom:5px;">Следующий заезд: <span style="color:#cfd4e6;">${JWD[dd.getUTCDay()]} ${jPad(dd.getUTCDate())}.${jPad(dd.getUTCMonth() + 1)}</span></span>`;
+                    cadNextStr = `Следующий заезд: <span style="color:#cfd4e6;">${JWD[dd.getUTCDay()]} ${jPad(dd.getUTCDate())}.${jPad(dd.getUTCMonth() + 1)}</span>`;
                 }
             } catch (e) {}
-            weekInfo.innerHTML = `<span style="color:var(--mut);display:block;padding-bottom:${nx ? '0' : '5px'};">Каденция завершена${cdEnd}</span>${nx}`;
+            weekInfo.innerHTML = `<span style="color:var(--mut);">Каденция завершена${cdEnd}</span>`;
         } else if (weekPast144(cw, nowW())) {
             weekInfo.innerHTML = `Неделя: ${dtc(noYearW(userProfile.weekStart))} → ${dtc(noYearW(endStr), 'var(--yellow)')}<span style="display:block;font-size:12px;line-height:1.3;color:var(--yellow);padding-bottom:5px;">Прошло 144 ч с начала недели</span>`;
         } else {
@@ -627,11 +637,17 @@ function renderShiftInfo() {
     }
 
     const shiftInfo = document.getElementById('displayShiftStart');
-    const cadDone = !!userProfile.weekStart && weekClosedByCadence(curWeek()) === true;
-    shiftInfo.style.display = cadDone ? 'none' : '';
-    document.getElementById('displayShiftEnd').style.display = cadDone ? 'none' : '';
-    const pauseOn = !!(userProfile.shiftEnd && userProfile.shiftStart && weekClosedByCadence(curWeek()) !== true);
-    if (pauseOn) {
+    const cadDone = !!userProfile.weekStart && cadenceOver(curWeek()) === true;
+    shiftInfo.style.display = '';
+    document.getElementById('displayShiftEnd').style.display = (cadDone && !cadNextStr) ? 'none' : '';
+    const pauseOn = !!(userProfile.shiftEnd && userProfile.shiftStart && !cadDone);
+    if (cadDone) {
+        // каденция закончена: сколько длится отдых с конца последней смены
+        let le = null; try { le = weekLastClosedEnd(curWeek()); } catch (e) {}
+        const mins = le !== null && le !== undefined ? Math.max(0, Math.floor((nowW() - le) / 60000)) : 0, hh = Math.floor(mins / 60), mm = mins % 60;
+        const dur = mins >= 2880 ? Math.floor(hh / 24) + ' дн ' + (hh % 24) + ' ч' : hh + ' ч ' + mm + ' мин';
+        shiftInfo.innerHTML = `Отдых: <span style="color:#4ade80;font-weight:600;">${dur}</span>`;
+    } else if (pauseOn) {
         // смена закрыта: показываем паузу — с какого времени и сколько идёт
         const pe = parseDT(userProfile.shiftEnd), mins = pe !== null ? Math.max(0, Math.floor((nowW() - pe) / 60000)) : 0;
         const hh = Math.floor(mins / 60), mm = mins % 60;
@@ -644,7 +660,9 @@ function renderShiftInfo() {
     }
 
     const shiftEndInfo = document.getElementById('displayShiftEnd');
-    if (pauseOn) {
+    if (cadDone) {
+        shiftEndInfo.innerHTML = cadNextStr;
+    } else if (pauseOn) {
         const same = userProfile.shiftStart.split(' ')[0] === userProfile.shiftEnd.split(' ')[0];
         shiftEndInfo.innerHTML = `Последняя смена: ${dtc(noYear(userProfile.shiftStart))} → ${same ? '<span style="color:#8ab4ff;">' + userProfile.shiftEnd.split(' ')[1] + '</span>' : dtc(noYear(userProfile.shiftEnd))}`;
     } else if (userProfile.shiftEnd) {
