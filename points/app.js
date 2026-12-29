@@ -465,9 +465,24 @@ function planRow(i, s, cur) {
   var num = el('span', { class: 'n' }); if (s.done) num.innerHTML = ICO_OK; else num.textContent = String(i + 1);
   var st = el('span', { class: 'stt' }); st.innerHTML = !p ? ICO_Q : (sure ? ICO_DOT : ICO_LIKE);
   st.title = !p ? 'нет в базе' : (sure ? 'есть в базе' : 'похоже, проверь');
-  var ch = el('span', { class: 'chv' }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
-  var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { openMap[i] = !isOpen; sel = openMap[i] ? i : (sel === i ? -1 : sel); draw(); } }, [
-    el('div', { class: 'ph1' }, [num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country), el('span', { class: 'sp' }), st, ch]),
+  var ch = el('button', { class: 'chvb', title: isOpen ? 'Свернуть' : 'Раскрыть', 'aria-label': isOpen ? 'Свернуть' : 'Раскрыть', onclick: function (e) { e.stopPropagation(); openMap[i] = !isOpen; draw(); } }); ch.innerHTML = isOpen ? ICO_UP : ICO_DOWN;
+  function mv(d) {
+    var j = i + d; if (j < 0 || j >= plan.length) return;
+    var c0 = curIdx(), eff = plan.map(function (x, k) { return openMap[k] !== undefined ? openMap[k] : (k === c0); });
+    var t = plan[i]; plan[i] = plan[j]; plan[j] = t; savePlan();
+    var e = eff[i]; eff[i] = eff[j]; eff[j] = e;
+    openMap = {}; eff.forEach(function (v, k) { openMap[k] = v; });
+    sel = j; draw();
+    var rows = $('res').children; if (rows[j] && rows[j].scrollIntoView) rows[j].scrollIntoView({ block: 'nearest' });
+  }
+  var mvs = [];
+  if (i === sel) {
+    var up = el('button', { class: 'mvb', title: 'Поднять выше', 'aria-label': 'Поднять выше', onclick: function (e) { e.stopPropagation(); mv(-1); } }), dn = el('button', { class: 'mvb', title: 'Опустить ниже', 'aria-label': 'Опустить ниже', onclick: function (e) { e.stopPropagation(); mv(1); } });
+    up.innerHTML = ICO_UP; dn.innerHTML = ICO_DOWN; up.disabled = i === 0; dn.disabled = i === plan.length - 1;
+    mvs = [up, dn];
+  }
+  var head = el('div', { class: 'ph', role: 'button', tabindex: '0', onclick: function () { sel = (sel === i ? -1 : i); draw(); } }, [
+    el('div', { class: 'ph1' }, [num, s.dt ? el('span', { class: 'pdt', text: s.dt }) : null, boxEl(Object.assign({}, p || {}, { act: s.act })), flagEl(q.country || s.country), el('span', { class: 'sp' })].concat(mvs, [st, ch])),
     el('div', { class: 'nm', text: q.name || '(без названия)' }),
     addr(q) ? el('div', { class: 'sbw' }, [el('div', { class: 'sb', text: addr(q) }), copyBtn(nameAddr(q), 'Копировать название и адрес')]) : null]);
   w.appendChild(head);
@@ -481,16 +496,8 @@ function planRow(i, s, cur) {
     if (p && canEdit()) left.push(el('button', { class: 'pbtn sm', text: 'Править', onclick: function () { edit(p); } }));
     if (!p) left.push(el('button', { class: 'pbtn sm acc', text: 'Добавить в базу', onclick: function () {
       edit({ name: s.name || '', street: s.street || '', zip: s.zip || '', city: s.city || '', country: s.country || '', gate: '', ramp: '', notes: '', l: s.act === 'l', u: s.act === 'u' }); } }));
-    function mv(d) {
-      var j = i + d; if (j < 0 || j >= plan.length) return;
-      var t = plan[i]; plan[i] = plan[j]; plan[j] = t; savePlan();
-      openMap = {}; openMap[j] = true; sel = j; draw();
-      var rows = $('res').children; if (rows[j] && rows[j].scrollIntoView) rows[j].scrollIntoView({ block: 'nearest' });
-    }
-    var up = el('button', { class: 'pbtn sm mvb', title: 'Поднять выше', 'aria-label': 'Поднять выше', onclick: function () { mv(-1); } }), dn = el('button', { class: 'pbtn sm mvb', title: 'Опустить ниже', 'aria-label': 'Опустить ниже', onclick: function () { mv(1); } });
-    up.innerHTML = ICO_UP; dn.innerHTML = ICO_DOWN; up.disabled = i === 0; dn.disabled = i === plan.length - 1;
     left.forEach(function (b) { b.classList.add('xs'); });
-    body.appendChild(el('div', { class: 'pact' }, left.concat([el('span', { class: 'sp' }), up, dn, el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; sel = -1; draw(); } })])));
+    body.appendChild(el('div', { class: 'pact' }, left.concat([el('span', { class: 'sp' }), el('button', { class: 'pbtn sm ' + (s.done ? '' : 'done-btn'), text: s.done ? 'Вернуть в план' : 'Выполнено', onclick: function () { s.done = !s.done; savePlan(); openMap = {}; sel = -1; draw(); } })])));
     w.appendChild(body);
   }
   return w;

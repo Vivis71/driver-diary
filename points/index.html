@@ -41,6 +41,9 @@
 .ph{display:flex;align-items:center;gap:8px;padding:10px;cursor:pointer;min-width:0}
 .ph .n{width:26px;height:26px;border-radius:50%;background:#343a52;color:#e8ebf5;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
 .pl.cur .ph .n{background:rgba(74,222,128,.2);color:#4ade80}
+.ph1 .mvb,.ph1 .chvb{width:34px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:1px solid #3d4566;background:#2f3650;color:#e8ebf5;flex-shrink:0;cursor:pointer}
+.ph1 .chvb{background:transparent;border-color:transparent}
+.ph1 .mvb:disabled{opacity:.3}
 .pl.sel{border-color:#f5a524;background:rgba(245,165,36,.07)}
 .pl.done .ph .n{background:rgba(74,222,128,.15)}
 .ph .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
@@ -83,8 +86,6 @@
 .sbw .sb{flex:1;min-width:0;margin-top:0}
 .sbw .cp{min-height:28px;padding:2px 8px}
 .pact .pbtn.xs{min-height:24px;padding:1px 8px;font-size:11.5px;font-weight:400;border-radius:8px;opacity:.85}
-.pact .pbtn.mvb{min-width:34px;padding:2px 6px}
-.pact .pbtn.mvb:disabled{opacity:.3}
 .pact{display:flex;align-items:center;gap:8px;margin-top:2px}
 .pact .sp{flex:1}
 .pact .pbtn{min-height:30px;padding:3px 11px;font-size:12.5px;border-radius:9px}
